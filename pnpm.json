@@ -1,0 +1,8 @@
+{
+  "allowBuilds": [
+    "@tailwindcss/oxide",
+    "esbuild",
+    "lightningcss",
+    "sharp"
+  ]
+}

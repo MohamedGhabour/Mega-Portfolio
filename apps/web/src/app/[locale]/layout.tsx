@@ -2,8 +2,23 @@ import type { Metadata } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
+import { Geist, Geist_Mono } from 'next/font/google'
 import { routing } from '@/lib/i18n/routing'
+import { ThemeProvider } from '@/components/providers/theme-provider'
+import { Header } from '@/components/layout/header'
+import { Footer } from '@/components/layout/footer'
+import { SkipLink } from '@/components/layout/skip-link'
 import '@/styles/globals.css'
+
+const geistSans = Geist({
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
+})
+
+const geistMono = Geist_Mono({
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
+})
 
 type Props = {
   children: React.ReactNode
@@ -20,6 +35,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       default: t('defaultTitle'),
     },
     description: t('defaultDescription'),
+    metadataBase: new URL('https://mohamed-ghabour.info'),
+    openGraph: {
+      type: 'website',
+      locale: locale === 'ar' ? 'ar_EG' : 'en_US',
+      siteName: t('siteName'),
+    },
   }
 }
 
@@ -37,11 +58,23 @@ export default async function LocaleLayout({ children, params }: Props) {
   const messages = await getMessages()
 
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+    <html
+      lang={locale}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      className={`${geistSans.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
       <body>
-        <NextIntlClientProvider messages={messages}>
-          {children}
-        </NextIntlClientProvider>
+        <ThemeProvider>
+          <NextIntlClientProvider messages={messages}>
+            <SkipLink label={locale === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Skip to main content'} />
+            <Header />
+            <main id="main-content" className="pt-16">
+              {children}
+            </main>
+            <Footer />
+          </NextIntlClientProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

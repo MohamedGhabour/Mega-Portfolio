@@ -1,15 +1,10 @@
 {
   "Metadata": {
     "siteName": "Mohamed Ghabour",
-    "defaultTitle": "Mohamed Ghabour — Full-Stack Software Engineer",
-    "defaultDescription": "Full-Stack Software Engineer specializing in building scalable web applications."
-  },
-  "Home": {
-    "title": "Mohamed Ghabour",
-    "subtitle": "Full-Stack Software Engineer"
+    "defaultTitle": "Mohamed Ghabour — Full-Stack Developer",
+    "defaultDescription": "Full-stack developer building premium web applications with Next.js, Node.js, and modern technologies."
   },
   "Navigation": {
-    "home": "Home",
     "about": "About",
     "projects": "Projects",
     "blog": "Blog",
@@ -17,28 +12,140 @@
     "experience": "Experience",
     "services": "Services",
     "contact": "Contact",
-    "booking": "Book a Meeting",
-    "account": "My Account",
-    "signIn": "Sign In",
-    "signOut": "Sign Out"
+    "mainNav": "Main navigation"
+  },
+  "Footer": {
+    "tagline": "Building premium web experiences with modern technologies. Available for freelance projects.",
+    "links": "Pages",
+    "contact": "Get in touch",
+    "contactMe": "Send a message",
+    "bookCall": "Book a call",
+    "about": "About",
+    "projects": "Projects",
+    "blog": "Blog",
+    "services": "Services",
+    "copyright": "© {year} Mohamed Ghabour. All rights reserved."
+  },
+  "Home": {
+    "title": "Full-Stack Developer",
+    "subtitle": "I build fast, accessible, and multilingual web apps.",
+    "hero": {
+      "greeting": "Hello, I'm",
+      "name": "Mohamed Ghabour",
+      "role": "Full-Stack Developer",
+      "tagline": "I craft premium web experiences with Next.js, Node.js, and modern cloud infrastructure.",
+      "cta": "View my work",
+      "ctaSecondary": "Get in touch"
+    },
+    "featuredProjects": "Featured Projects",
+    "latestPosts": "Latest Posts",
+    "viewAll": "View all",
+    "servicesTitle": "What I do",
+    "servicesSubtitle": "End-to-end development from design to deployment"
+  },
+  "About": {
+    "title": "About me",
+    "intro": "I'm a full-stack developer focused on building production-grade web applications.",
+    "bio": "I specialize in Next.js, TypeScript, and Node.js. I've been building web applications for clients across e-commerce, SaaS, and media sectors since 2022. I care deeply about performance, accessibility, and clean code.",
+    "whatIDo": "What I do",
+    "experience": "Experience",
+    "education": "Education",
+    "downloadCV": "Download CV"
+  },
+  "Projects": {
+    "title": "Projects",
+    "subtitle": "A selection of work I'm proud of",
+    "all": "All",
+    "web": "Web",
+    "mobile": "Mobile",
+    "api": "API",
+    "design": "Design",
+    "viewProject": "View project",
+    "viewCode": "View code",
+    "liveDemo": "Live demo",
+    "noProjects": "No projects found."
+  },
+  "Blog": {
+    "title": "Blog",
+    "subtitle": "Thoughts on web development, design, and the tools I use",
+    "readMore": "Read more",
+    "readingTime": "{minutes} min read",
+    "noPosts": "No posts yet. Check back soon.",
+    "latestPosts": "Latest posts"
+  },
+  "Skills": {
+    "title": "Skills",
+    "subtitle": "Technologies and tools I work with",
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "database": "Databases",
+    "devops": "DevOps & Cloud"
+  },
+  "Experience": {
+    "title": "Experience",
+    "subtitle": "My professional journey",
+    "present": "Present",
+    "fullTime": "Full-time",
+    "contract": "Contract",
+    "freelance": "Freelance",
+    "internship": "Internship",
+    "keyHighlights": "Key highlights",
+    "remote": "Remote"
+  },
+  "Services": {
+    "title": "Services",
+    "subtitle": "What I can build for you",
+    "startingAt": "Starting at",
+    "delivery": "Delivery in {days} days",
+    "getQuote": "Get a quote",
+    "popular": "Popular",
+    "features": "What's included"
+  },
+  "Contact": {
+    "title": "Get in touch",
+    "subtitle": "Have a project in mind? Let's talk.",
+    "form": {
+      "name": "Your name",
+      "email": "Your email",
+      "subject": "Subject",
+      "message": "Message",
+      "send": "Send message",
+      "sending": "Sending...",
+      "success": "Message sent! I'll get back to you within 24 hours.",
+      "error": "Failed to send. Please try again or email me directly."
+    },
+    "directContact": "Or reach me directly",
+    "responseTime": "I typically respond within 24 hours"
+  },
+  "Booking": {
+    "title": "Book a call",
+    "subtitle": "Schedule a free 30-minute consultation",
+    "selectDate": "Select a date",
+    "selectTime": "Select a time",
+    "yourDetails": "Your details",
+    "confirm": "Confirm booking",
+    "noSlots": "No slots available on this day.",
+    "comingSoon": "Online booking is coming soon. In the meantime, please use the contact form."
+  },
+  "Account": {
+    "title": "My account",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signInWith": "Sign in with {provider}",
+    "notSignedIn": "You need to sign in to access this page."
   },
   "NotFound": {
-    "title": "Page Not Found",
-    "description": "The page you are looking for does not exist.",
-    "backHome": "Back to Home"
+    "title": "Page not found",
+    "description": "The page you're looking for doesn't exist or has been moved.",
+    "goHome": "Go home"
   },
   "Common": {
-    "loading": "Loading…",
+    "loading": "Loading...",
     "error": "Something went wrong",
     "tryAgain": "Try again",
-    "readMore": "Read more",
-    "viewAll": "View all",
+    "learnMore": "Learn more",
+    "back": "Back",
     "close": "Close",
-    "submit": "Submit",
-    "cancel": "Cancel",
-    "save": "Save",
-    "delete": "Delete",
-    "edit": "Edit",
-    "back": "Back"
+    "openInNewTab": "Opens in new tab"
   }
 }
