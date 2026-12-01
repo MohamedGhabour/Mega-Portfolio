@@ -1,0 +1,44 @@
+{
+  "Metadata": {
+    "siteName": "محمد غبور",
+    "defaultTitle": "محمد غبور — مهندس برمجيات",
+    "defaultDescription": "مهندس برمجيات متخصص في بناء تطبيقات ويب قابلة للتوسع."
+  },
+  "Home": {
+    "title": "محمد غبور",
+    "subtitle": "مهندس برمجيات"
+  },
+  "Navigation": {
+    "home": "الرئيسية",
+    "about": "عني",
+    "projects": "المشاريع",
+    "blog": "المدونة",
+    "skills": "المهارات",
+    "experience": "الخبرة",
+    "services": "الخدمات",
+    "contact": "تواصل معي",
+    "booking": "احجز اجتماعاً",
+    "account": "حسابي",
+    "signIn": "تسجيل الدخول",
+    "signOut": "تسجيل الخروج"
+  },
+  "NotFound": {
+    "title": "الصفحة غير موجودة",
+    "description": "الصفحة التي تبحث عنها غير موجودة.",
+    "backHome": "العودة للرئيسية"
+  },
+  "Common": {
+    "loading": "جارٍ التحميل…",
+    "error": "حدث خطأ ما",
+    "tryAgain": "حاول مجدداً",
+    "readMore": "اقرأ المزيد",
+    "viewAll": "عرض الكل",
+    "close": "إغلاق",
+    "submit": "إرسال",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "back": "رجوع"
+  }
+}

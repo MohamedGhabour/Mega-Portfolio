@@ -1,0 +1,44 @@
+{
+  "Metadata": {
+    "siteName": "Mohamed Ghabour",
+    "defaultTitle": "Mohamed Ghabour — Full-Stack Software Engineer",
+    "defaultDescription": "Full-Stack Software Engineer specializing in building scalable web applications."
+  },
+  "Home": {
+    "title": "Mohamed Ghabour",
+    "subtitle": "Full-Stack Software Engineer"
+  },
+  "Navigation": {
+    "home": "Home",
+    "about": "About",
+    "projects": "Projects",
+    "blog": "Blog",
+    "skills": "Skills",
+    "experience": "Experience",
+    "services": "Services",
+    "contact": "Contact",
+    "booking": "Book a Meeting",
+    "account": "My Account",
+    "signIn": "Sign In",
+    "signOut": "Sign Out"
+  },
+  "NotFound": {
+    "title": "Page Not Found",
+    "description": "The page you are looking for does not exist.",
+    "backHome": "Back to Home"
+  },
+  "Common": {
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "tryAgain": "Try again",
+    "readMore": "Read more",
+    "viewAll": "View all",
+    "close": "Close",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back"
+  }
+}
