@@ -3,10 +3,15 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter=web dev",
+    "dev:backend": "pnpm --filter=backend dev",
     "build": "pnpm --filter=web build",
+    "build:backend": "pnpm --filter=backend build",
     "lint": "pnpm --filter=web lint",
+    "lint:backend": "pnpm --filter=backend lint",
     "typecheck": "pnpm --filter=web typecheck",
+    "typecheck:backend": "pnpm --filter=backend typecheck",
     "test": "pnpm --filter=web test",
+    "test:backend": "pnpm --filter=backend test",
     "format": "prettier --write \"**/*.{ts,tsx,md,json,css}\""
   },
   "devDependencies": {

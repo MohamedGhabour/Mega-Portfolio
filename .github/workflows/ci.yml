@@ -29,16 +29,26 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
+      - name: Lint (web)
         run: pnpm lint
 
-      - name: Typecheck
+      - name: Lint (backend)
+        run: pnpm lint:backend
+        continue-on-error: true
+
+      - name: Typecheck (web)
         run: pnpm typecheck
 
-      - name: Test
+      - name: Typecheck (backend)
+        run: pnpm typecheck:backend
+
+      - name: Test (web)
         run: pnpm test
 
-      - name: Build
+      - name: Test (backend)
+        run: pnpm test:backend
+
+      - name: Build (web)
         run: pnpm build
         env:
           NEXT_PUBLIC_API_URL: https://api.mohamed-ghabour.info
@@ -46,3 +56,6 @@ jobs:
           NEXTAUTH_SECRET: ci-secret-not-real
           AUTH_GOOGLE_ID: placeholder
           AUTH_GOOGLE_SECRET: placeholder
+
+      - name: Build (backend)
+        run: pnpm build:backend
