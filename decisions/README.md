@@ -16,6 +16,7 @@ An ADR documents a significant architectural decision: the context, the options 
 | [ADR-006](ADR-006-admin-panel-separate-spa.md) | Admin Panel as a separate SPA | Accepted |
 | [ADR-007](ADR-007-auth-js-v5.md) | Auth.js v5 for visitor authentication | Accepted |
 | [ADR-008](ADR-008-tailwind-v4.md) | Tailwind CSS v4 | Accepted |
+| [ADR-009](ADR-009-vercel-railway-deployment.md) | Vercel + Railway over Hostinger VPS | Accepted |
 
 ## Status values
 

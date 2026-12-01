@@ -89,25 +89,30 @@ graph TD
 
 ```mermaid
 graph TD
-    CF[Cloudflare DNS + CDN]
-    NX[Nginx Reverse Proxy\nHTTPS / Let's Encrypt]
-    FE[Frontend Container\nnext start :3000]
-    AP[Admin Panel Container\nnginx static :3001]
-    BE[Backend Container\nnode server :4000]
-    DB[(MongoDB Container\n:27017 internal only)]
+    CF[Cloudflare DNS + CDN + WAF]
+    VL[Vercel\nFrontend + Admin Panel]
+    RL[Railway\nBackend + MongoDB]
     R2[Cloudflare R2\nObject Storage]
 
-    CF --> NX
-    NX -->|/| FE
-    NX -->|/admin| AP
-    NX -->|/api| BE
-    FE --> BE
-    AP --> BE
-    BE --> DB
-    BE --> R2
+    CF -->|mohamed-ghabour.info| VL
+    CF -->|admin.mohamed-ghabour.info| VL
+    CF -->|api.mohamed-ghabour.info| RL
+    CF -->|cdn.mohamed-ghabour.info| R2
+    VL -->|HTTPS| RL
+    RL --> R2
 ```
 
-All four containers run on a single Hostinger VPS coordinated via Docker Compose. MongoDB binds only to the internal Docker network — never exposed to the public internet.
+| Service | Platform | Notes |
+|---------|----------|-------|
+| Frontend (Next.js) | Vercel | Auto-deploys on push to `main` |
+| Admin Panel (Vite SPA) | Vercel | Separate Vercel project, same repo |
+| Backend (Node.js) | Railway | Auto-deploys on push to `main` |
+| MongoDB | Railway | Private network — not publicly reachable |
+| Media storage | Cloudflare R2 | Zero-egress CDN delivery |
+| DNS / CDN / WAF | Cloudflare | Proxies all subdomains |
+| Domain registration | Hostinger | Nameservers delegated to Cloudflare |
+
+No VPS, no Docker Compose, no Nginx to manage in production.
 
 ---
 

@@ -192,21 +192,31 @@ Server Components handle initial data for public pages. TanStack Query adds stal
 
 ## Deployment
 
-### Hostinger VPS + Docker + Nginx
+### Vercel (Frontend + Admin Panel — Production)
 
-**Chosen** as primary production environment. Reasons:
-- Domain `mohamed-ghabour.info` is already on Hostinger
-- Full infrastructure control — no vendor-specific constraints
-- Docker Compose allows the entire stack to be reproduced locally and on staging
-- Cost predictable at scale
+**Chosen** as the production deployment for both the Next.js frontend and the Vite admin SPA. Reasons:
+- Native Next.js support: ISR, Server Components, Image Optimization, Edge Middleware all work out of the box
+- Zero-config deployment — push to `main` and it deploys
+- Global edge network with built-in CDN — static and ISR pages served from the edge
+- Preview deployments on every pull request, free
+- Automatic TLS certificate management
+- Two separate Vercel projects: one for the frontend (`mohamed-ghabour.info`), one for the admin panel (`admin.mohamed-ghabour.info`)
 
-### Railway (Backend Staging)
+**Evaluated and noted:** Self-hosting Next.js on a VPS is possible but adds Nginx configuration, Docker maintenance, and manual TLS management with zero benefit for a solo developer.
 
-**Supported.** Railway config (`railway.json`) is a valid deployment target for the backend during development. Not used for production.
+### Railway (Backend + MongoDB — Production)
 
-### Vercel (Frontend Staging)
+**Chosen** as the production deployment for the Node.js backend and MongoDB database. Reasons:
+- Private networking between services: the backend connects to MongoDB via `mongo.railway.internal` — MongoDB is never exposed to the public internet
+- Simple deployment: connect GitHub repo, push to deploy
+- Automatic TLS and custom domain support for the API
+- MongoDB backups available on paid plans
+- No Docker expertise required to operate
 
-**Supported.** Vercel is the optimal Next.js deployment environment. Used for staging/preview deploys. Not used for production (cost and control reasons).
+**MongoDB on Railway vs Atlas:**
+Railway is chosen over MongoDB Atlas because it keeps backend and database on the same platform (simpler management, no cross-platform networking), and Railway's private networking eliminates egress charges between services.
+
+**Evaluated and noted:** Hostinger VPS + Docker was the original architecture. It was replaced by Vercel + Railway to eliminate VPS management overhead for a solo developer. The tradeoff is less infrastructure control — acceptable for this project's scale.
 
 ---
 

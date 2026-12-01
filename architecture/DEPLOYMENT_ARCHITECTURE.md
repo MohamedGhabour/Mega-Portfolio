@@ -5,171 +5,157 @@
 ## Production Topology
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           CLOUDFLARE EDGE                                   │
-│                                                                             │
-│  DNS + CDN + DDoS Protection + WAF                                          │
-│                                                                             │
-│  mohamed-ghabour.info ──────────────────────────────────────► VPS Nginx    │
-│  admin.mohamed-ghabour.info ────────────────────────────────► VPS Nginx    │
-│  api.mohamed-ghabour.info ──────────────────────────────────► VPS Nginx    │
-│  cdn.mohamed-ghabour.info ──────────────────────────────────► R2 Bucket    │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-                                      │
-                                      ▼ HTTPS (port 443)
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                      HOSTINGER VPS (Ubuntu 22.04)                           │
-│                                                                             │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │  Nginx (reverse proxy + SSL termination)                             │   │
-│  │                                                                     │   │
-│  │  server: mohamed-ghabour.info ──────────► :3000 (Next.js)          │   │
-│  │  server: admin.* ───────────────────────► /srv/admin/ (static)     │   │
-│  │  server: api.* ─────────────────────────► :4000 (Backend API)      │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-│  ┌────────────────┐  ┌────────────────┐  ┌───────────────────────────┐    │
-│  │  Next.js App   │  │  Backend API   │  │  MongoDB                   │    │
-│  │  [Docker]      │  │  [Docker]      │  │  [Docker]                  │    │
-│  │  Port :3000    │  │  Port :4000    │  │  Port :27017 (internal)    │    │
-│  └────────────────┘  └───────┬────────┘  └───────────────────────────┘    │
-│                               │                                             │
-│  ┌────────────────────────────▼────────────────────────────────────────┐   │
-│  │  Docker network: mega-portfolio-net (bridge, internal only)          │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-│  Admin Panel: static files served by Nginx from /srv/admin/dist/           │
-│  (no container needed — Vite build output)                                  │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                            CLOUDFLARE EDGE                                   │
+│                                                                              │
+│  DNS + CDN + DDoS Protection + WAF                                           │
+│                                                                              │
+│  mohamed-ghabour.info ──────────────────────► Vercel (Frontend)             │
+│  admin.mohamed-ghabour.info ────────────────► Vercel (Admin Panel)          │
+│  api.mohamed-ghabour.info ──────────────────► Railway (Backend)             │
+│  cdn.mohamed-ghabour.info ──────────────────► Cloudflare R2                 │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+          │                        │                        │
+          ▼                        ▼                        ▼
+┌──────────────────┐   ┌───────────────────┐   ┌──────────────────────────┐
+│   VERCEL         │   │   VERCEL          │   │   RAILWAY                │
+│                  │   │                   │   │                          │
+│  Next.js 15      │   │  Admin Panel      │   │  Node.js / Express       │
+│  (SSG/ISR/SSR)   │   │  (Vite SPA)       │   │  Port :4000              │
+│                  │   │                   │   │                          │
+│  Auto-scales     │   │  Static deploy    │   │  ┌────────────────────┐  │
+│  Edge network    │   │  Separate project │   │  │  MongoDB Service   │  │
+│  Zero cold start │   │                   │   │  │  (private network) │  │
+│  for static pages│   │                   │   │  └────────────────────┘  │
+└──────────────────┘   └───────────────────┘   └──────────────────────────┘
+          │                        │                        │
+          └────────────────────────┴────────────────────────┘
+                                   │
+                                   ▼
+                        ┌──────────────────┐
+                        │  Cloudflare R2   │
+                        │  Object Storage  │
+                        │  (media files)   │
+                        └──────────────────┘
 ```
+
+**Key architecture points:**
+- Frontend and Admin Panel are **separate Vercel projects**, each on their own subdomain
+- Backend and MongoDB run on **Railway** in the same private network — MongoDB is never publicly reachable
+- Cloudflare proxies all subdomains: CDN caching for the frontend, DDoS protection for the API
+- No VPS, no Docker on production — managed platforms handle scaling, TLS, and uptime
 
 ---
 
-## Docker Compose
+## Service Breakdown
 
-```yaml
-# docker-compose.prod.yml
-version: '3.9'
-
-services:
-  next:
-    image: mega-portfolio/web:${TAG}
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:3000:3000"
-    env_file: .env.web
-    networks:
-      - app-net
-    depends_on:
-      - backend
-
-  backend:
-    image: mega-portfolio/backend:${TAG}
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:4000:4000"
-    env_file: .env.backend
-    networks:
-      - app-net
-    depends_on:
-      - mongodb
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  mongodb:
-    image: mongo:7
-    restart: unless-stopped
-    volumes:
-      - mongo-data:/data/db
-    networks:
-      - app-net
-    # NOT exposed externally — only accessible within app-net
-
-networks:
-  app-net:
-    driver: bridge
-
-volumes:
-  mongo-data:
-```
+| Service | Platform | URL | Notes |
+|---------|----------|-----|-------|
+| Frontend (Next.js) | Vercel | `mohamed-ghabour.info` | Auto-deploy on push to `main` |
+| Admin Panel (SPA) | Vercel | `admin.mohamed-ghabour.info` | Separate Vercel project |
+| Backend API | Railway | `api.mohamed-ghabour.info` | Custom domain on Railway service |
+| MongoDB | Railway | Private (internal Railway URL) | Only accessible by backend service |
+| Media Storage | Cloudflare R2 | `cdn.mohamed-ghabour.info` | Zero-egress CDN delivery |
 
 ---
 
-## Nginx Configuration (sketch)
+## Railway Internal Networking
 
-```nginx
-# /etc/nginx/sites-available/mega-portfolio
+MongoDB runs as a Railway service in the same project as the backend. The backend connects via Railway's **private networking** (not the public internet):
 
-# Portfolio website
-server {
-    listen 443 ssl http2;
-    server_name mohamed-ghabour.info www.mohamed-ghabour.info;
-
-    ssl_certificate /etc/letsencrypt/live/mohamed-ghabour.info/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/mohamed-ghabour.info/privkey.pem;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-# Admin Panel (static files)
-server {
-    listen 443 ssl http2;
-    server_name admin.mohamed-ghabour.info;
-
-    root /srv/admin/dist;
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ /index.html;  # SPA fallback
-    }
-}
-
-# Backend API
-server {
-    listen 443 ssl http2;
-    server_name api.mohamed-ghabour.info;
-
-    location / {
-        proxy_pass http://127.0.0.1:4000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-}
 ```
+# Backend environment variable on Railway
+MONGODB_URI=mongodb://mongo.railway.internal:27017/mega-portfolio
+```
+
+Railway private URLs (`*.railway.internal`) are only reachable within the same Railway project. MongoDB is **never** exposed to the public internet — no public TCP port is enabled on the MongoDB service.
 
 ---
 
-## SSL Certificates
+## Vercel Configuration
 
-SSL certificates are managed with **Certbot + Let's Encrypt** (or Cloudflare Origin Certificates). Cloudflare terminates public TLS; the VPS has origin certificates for the Cloudflare-to-VPS leg.
+### Frontend (apps/web)
+
+```json
+// vercel.json (apps/web)
+{
+  "buildCommand": "pnpm --filter=web build",
+  "outputDirectory": "apps/web/.next",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "framework": "nextjs"
+}
+```
+
+Environment variables set in Vercel dashboard (not committed):
+- `NEXTAUTH_URL` → `https://mohamed-ghabour.info`
+- `NEXTAUTH_SECRET` → generated secret
+- `NEXT_PUBLIC_API_URL` → `https://api.mohamed-ghabour.info`
+- `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`
+
+### Admin Panel (apps/admin)
+
+```json
+// vercel.json (apps/admin)
+{
+  "buildCommand": "pnpm --filter=admin build",
+  "outputDirectory": "apps/admin/dist",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+The rewrite rule ensures the SPA handles all client-side routes (React Router).
+
+---
+
+## Railway Configuration
+
+```toml
+# railway.toml (apps/backend)
+[build]
+builder = "NIXPACKS"
+buildCommand = "pnpm --filter=backend build"
+
+[deploy]
+startCommand = "node apps/backend/dist/server.js"
+healthcheckPath = "/api/v1/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+```
+
+Custom domain `api.mohamed-ghabour.info` is configured in Railway's service settings. Railway provides the SSL certificate automatically.
 
 ---
 
 ## Deployment Process
 
-1. Push to `main` branch triggers CI
-2. CI builds Docker images and runs tests
-3. On success, CI pushes images to container registry
-4. CD step SSH into VPS, pulls new images, runs `docker-compose up -d`
-5. Zero-downtime via Docker rolling restart
+1. Developer pushes to `main` branch on GitHub
+2. **Vercel** automatically detects the push and deploys:
+   - Frontend project rebuilds and deploys Next.js
+   - Admin project rebuilds and deploys static files
+3. **Railway** automatically detects the push and deploys the backend
+4. Cloudflare CDN cache is purged for the affected pages (via Next.js ISR or manual purge)
 
-See [docs/04-INFRASTRUCTURE/CI_CD.md](../docs/04-INFRASTRUCTURE/CI_CD.md) for the full pipeline.
+No manual SSH, no Docker commands, no container registry push needed.
+
+---
+
+## Rollback
+
+| Layer | Rollback method |
+|-------|----------------|
+| Frontend | Vercel dashboard → Deployments → "Promote to Production" on previous deploy |
+| Admin Panel | Same as Frontend — Vercel keeps all past deployments |
+| Backend | Railway dashboard → Deployments → Redeploy previous |
+| MongoDB | Railway daily backups — restore via Railway dashboard or `mongorestore` |
 
 ---
 
 ## Related Documents
 
-- [CONTAINER_ARCHITECTURE.md](CONTAINER_ARCHITECTURE.md) — Container breakdown
-- [docs/04-INFRASTRUCTURE/PRODUCTION_ENVIRONMENT.md](../docs/04-INFRASTRUCTURE/PRODUCTION_ENVIRONMENT.md) — VPS specs
+- [CONTAINER_ARCHITECTURE.md](CONTAINER_ARCHITECTURE.md) — Logical component breakdown
+- [docs/04-INFRASTRUCTURE/PRODUCTION_ENVIRONMENT.md](../docs/04-INFRASTRUCTURE/PRODUCTION_ENVIRONMENT.md) — Platform configuration
 - [docs/04-INFRASTRUCTURE/CI_CD.md](../docs/04-INFRASTRUCTURE/CI_CD.md) — Deployment pipeline
+- [decisions/ADR-009-vercel-railway-deployment.md](../decisions/ADR-009-vercel-railway-deployment.md) — Why this stack was chosen
