@@ -122,10 +122,19 @@ export const authService = {
       const delta = totp.validate({ token: dto.code, window: 1 })
 
       if (delta === null) {
-        // Try backup codes
-        const backupIdx = user.mfaBackupCodes.indexOf(dto.code)
-        if (backupIdx === -1) throw new UnauthorizedError('Invalid MFA code')
-        user.mfaBackupCodes.splice(backupIdx, 1)
+        // Try backup codes — support both bcrypt-hashed and legacy plaintext
+        let matchedIdx = -1
+        for (let i = 0; i < user.mfaBackupCodes.length; i++) {
+          const stored = user.mfaBackupCodes[i]
+          if (!stored) continue
+          const isBcrypt = stored.startsWith('$2')
+          const matches = isBcrypt
+            ? await bcrypt.compare(dto.code, stored)
+            : stored === dto.code
+          if (matches) { matchedIdx = i; break }
+        }
+        if (matchedIdx === -1) throw new UnauthorizedError('Invalid MFA code')
+        user.mfaBackupCodes.splice(matchedIdx, 1)
         await user.save()
       }
     }
@@ -224,16 +233,17 @@ export const authService = {
     const delta = totp.validate({ token: code, window: 1 })
     if (delta === null) throw new UnauthorizedError('Invalid TOTP code')
 
-    // Generate 8 backup codes
-    const backupCodes = Array.from({ length: 8 }, () =>
+    // Generate 8 backup codes — return plaintext to user, store bcrypt hashes
+    const rawCodes = Array.from({ length: 8 }, () =>
       crypto.randomBytes(4).toString('hex').toUpperCase()
     )
+    const hashedCodes = await Promise.all(rawCodes.map((c) => bcrypt.hash(c, 10)))
 
     await UserModel.updateOne({ _id: userId }, {
-      $set: { mfaEnrolled: true, mfaEnabled: true, mfaBackupCodes: backupCodes },
+      $set: { mfaEnrolled: true, mfaEnabled: true, mfaBackupCodes: hashedCodes },
     })
 
-    return { backupCodes }
+    return { backupCodes: rawCodes }
   },
 
   // ─── Admin: Change Password ───────────────────────────────────────────────────

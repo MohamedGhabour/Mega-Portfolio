@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { projectsService } from './projects.service'
+import { auditService } from '../audit/audit.service'
 import {
   createProjectSchema,
   updateProjectSchema,
@@ -19,6 +20,13 @@ export const projectsController = {
     } catch (err) { next(err) }
   },
 
+  async getById(req: Request, res: Response, next: NextFunction) {
+    try {
+      const project = await projectsService.getById(String(req.params['id']))
+      res.json({ data: project })
+    } catch (err) { next(err) }
+  },
+
   async getBySlug(req: Request, res: Response, next: NextFunction) {
     try {
       const project = await projectsService.getBySlug(String(req.params['slug']))
@@ -30,6 +38,7 @@ export const projectsController = {
     try {
       const dto = createProjectSchema.parse(req.body)
       const project = await projectsService.create(dto)
+      void auditService.log({ actorId: req.user!.sub, actorEmail: req.user!.email, action: 'create', resource: 'project', resourceId: String(project._id) })
       res.status(201).json({ data: project })
     } catch (err) { next(err) }
   },
@@ -37,7 +46,9 @@ export const projectsController = {
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const dto = updateProjectSchema.parse(req.body)
-      const project = await projectsService.update(String(req.params['id']), dto)
+      const id = String(req.params['id'])
+      const project = await projectsService.update(id, dto)
+      void auditService.log({ actorId: req.user!.sub, actorEmail: req.user!.email, action: 'update', resource: 'project', resourceId: id })
       res.json({ data: project })
     } catch (err) { next(err) }
   },
@@ -45,14 +56,18 @@ export const projectsController = {
   async setStatus(req: Request, res: Response, next: NextFunction) {
     try {
       const { status } = publishProjectSchema.parse(req.body)
-      const project = await projectsService.setStatus(String(req.params['id']), status)
+      const id = String(req.params['id'])
+      const project = await projectsService.setStatus(id, status)
+      void auditService.log({ actorId: req.user!.sub, actorEmail: req.user!.email, action: status === 'published' ? 'publish' : 'unpublish', resource: 'project', resourceId: id })
       res.json({ data: project })
     } catch (err) { next(err) }
   },
 
   async delete(req: Request, res: Response, next: NextFunction) {
     try {
-      await projectsService.delete(String(req.params['id']))
+      const id = String(req.params['id'])
+      await projectsService.delete(id)
+      void auditService.log({ actorId: req.user!.sub, actorEmail: req.user!.email, action: 'delete', resource: 'project', resourceId: id })
       res.status(204).end()
     } catch (err) { next(err) }
   },

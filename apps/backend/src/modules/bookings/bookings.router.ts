@@ -1,10 +1,13 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { BookingModel } from './booking.model'
+import { ServiceModel } from '../services/services.model'
 import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
 import { NotFoundError, ConflictError } from '../../shared/errors/app-error'
 import { paginationSchema } from '../../shared/utils/pagination'
 import { rateLimiter } from '../../shared/middleware/rate-limiter'
+import { sendEmail } from '../../shared/email/email.service'
+import { bookingPendingTemplate, bookingConfirmedTemplate, bookingCancelledTemplate } from '../../shared/email/templates/booking-confirmed'
 
 const createBookingSchema = z.object({
   serviceId: z.string().min(1),
@@ -86,6 +89,16 @@ bookingsRouter.post('/', rateLimiter.booking, async (req, res, next) => {
       status: 'pending',
     })
 
+    // Fire-and-forget confirmation email to visitor
+    const service = await ServiceModel.findById(dto.serviceId).lean()
+    const serviceName = service?.title?.en ?? 'Service'
+    const dateStr = slotStart.toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })
+    sendEmail({
+      to: dto.visitorEmail,
+      subject: 'Booking request received',
+      html: bookingPendingTemplate({ name: dto.visitorName, serviceName, date: dateStr }),
+    }).catch(() => undefined)
+
     res.status(201).json({ data: { bookingId: booking._id, status: booking.status } })
   } catch (err) { next(err) }
 })
@@ -113,6 +126,16 @@ bookingsRouter.post('/:id/confirm', requireAuth, requireRole(['super_admin']), a
       { new: true }
     )
     if (!booking) throw new NotFoundError('Booking')
+
+    const service = await ServiceModel.findById(booking.serviceId).lean()
+    const serviceName = service?.title?.en ?? 'Service'
+    const dateStr = booking.slotStart.toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })
+    sendEmail({
+      to: booking.visitorEmail,
+      subject: 'Your booking is confirmed',
+      html: bookingConfirmedTemplate({ name: booking.visitorName, serviceName, date: dateStr }),
+    }).catch(() => undefined)
+
     res.json({ data: { status: booking.status } })
   } catch (err) { next(err) }
 })
@@ -127,6 +150,16 @@ bookingsRouter.post('/:id/cancel', requireAuth, requireRole(['super_admin']), as
       { new: true }
     )
     if (!booking) throw new NotFoundError('Booking')
+
+    const service = await ServiceModel.findById(booking.serviceId).lean()
+    const serviceName = service?.title?.en ?? 'Service'
+    const dateStr = booking.slotStart.toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })
+    sendEmail({
+      to: booking.visitorEmail,
+      subject: 'Booking cancelled',
+      html: bookingCancelledTemplate({ name: booking.visitorName, serviceName, date: dateStr }),
+    }).catch(() => undefined)
+
     res.json({ data: { status: booking.status } })
   } catch (err) { next(err) }
 })

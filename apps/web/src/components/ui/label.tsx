@@ -3,10 +3,11 @@ import { cn } from '@/lib/utils'
 
 export interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
   required?: boolean
+  ref?: React.Ref<HTMLLabelElement>
 }
 
-const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
-  ({ className, required, children, ...props }, ref) => (
+function Label({ className, required, children, ref, ...props }: LabelProps) {
+  return (
     <label
       ref={ref}
       className={cn(
@@ -16,14 +17,14 @@ const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
       {...props}
     >
       {children}
-      {required && (
+      {required === true && (
         <span className="ms-1 text-[var(--color-destructive)]" aria-hidden="true">
           *
         </span>
       )}
     </label>
   )
-)
+}
 Label.displayName = 'Label'
 
 export { Label }

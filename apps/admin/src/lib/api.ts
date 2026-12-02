@@ -62,7 +62,7 @@ api.interceptors.response.use(
 export const projectsApi = {
   list: (page = 1, limit = 20) =>
     api.get<PaginatedResponse<IProject>>(`/projects?page=${page}&limit=${limit}&adminView=true`).then((r) => r.data),
-  get: (id: string) => api.get<{ data: IProject }>(`/projects/${id}`).then((r) => r.data.data),
+  get: (id: string) => api.get<{ data: IProject }>(`/projects/admin/${id}`).then((r) => r.data.data),
   create: (dto: CreateProjectDTO) => api.post<{ data: IProject }>('/projects', dto).then((r) => r.data.data),
   update: (id: string, dto: UpdateProjectDTO) => api.patch<{ data: IProject }>(`/projects/${id}`, dto).then((r) => r.data.data),
   delete: (id: string) => api.delete(`/projects/${id}`),
@@ -73,7 +73,7 @@ export const projectsApi = {
 export const blogApi = {
   list: (page = 1, limit = 20) =>
     api.get<PaginatedResponse<IBlogPost>>(`/blog?page=${page}&limit=${limit}&adminView=true`).then((r) => r.data),
-  get: (id: string) => api.get<{ data: IBlogPost }>(`/blog/${id}`).then((r) => r.data.data),
+  get: (id: string) => api.get<{ data: IBlogPost }>(`/blog/admin/${id}`).then((r) => r.data.data),
   create: (dto: CreateBlogPostDTO) => api.post<{ data: IBlogPost }>('/blog', dto).then((r) => r.data.data),
   update: (id: string, dto: UpdateBlogPostDTO) => api.patch<{ data: IBlogPost }>(`/blog/${id}`, dto).then((r) => r.data.data),
   delete: (id: string) => api.delete(`/blog/${id}`),

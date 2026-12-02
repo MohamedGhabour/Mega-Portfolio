@@ -25,6 +25,12 @@ export const projectsService = {
     return projectsService.list({ ...query, status: 'published' })
   },
 
+  async getById(id: string) {
+    const project = await ProjectModel.findById(id).lean()
+    if (!project) throw new NotFoundError('Project')
+    return project
+  },
+
   async getBySlug(slug: string) {
     const project = await ProjectModel.findOne({ slug, deletedAt: null }).lean()
     if (!project) throw new NotFoundError('Project')

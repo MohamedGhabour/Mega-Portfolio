@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { authService } from './auth.service'
+import { auditService } from '../audit/audit.service'
 import {
   adminLoginSchema,
   adminMfaSchema,
@@ -46,6 +47,7 @@ export const authController = {
       const dto = adminMfaSchema.parse(req.body)
       const result = await authService.adminLoginStep2(dto)
       setRefreshCookie(res, ADMIN_REFRESH_COOKIE, result.refreshToken, '/api/v1/auth/admin')
+      void auditService.log({ actorId: result.user.id, actorEmail: result.user.email, action: 'admin_login', resource: 'auth' })
       res.json({ data: { accessToken: result.accessToken, user: result.user } })
     } catch (err) { next(err) }
   },
@@ -68,6 +70,9 @@ export const authController = {
       const rawToken = req.cookies[ADMIN_REFRESH_COOKIE] as string | undefined
       await authService.adminLogout(rawToken)
       clearRefreshCookie(res, ADMIN_REFRESH_COOKIE, '/api/v1/auth/admin')
+      if (req.user) {
+        void auditService.log({ actorId: req.user.sub, actorEmail: req.user.email, action: 'admin_logout', resource: 'auth' })
+      }
       res.json({ data: { message: 'Logged out' } })
     } catch (err) { next(err) }
   },

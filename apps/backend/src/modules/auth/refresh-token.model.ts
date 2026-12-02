@@ -25,6 +25,10 @@ const refreshTokenSchema = new Schema<IRefreshToken>(
 )
 
 refreshTokenSchema.index({ userId: 1, revokedAt: 1 })
+// TTL: auto-delete tokens 1 day after they expire
+refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 86400 })
+// TTL: auto-delete revoked tokens 30 days after revocation
+refreshTokenSchema.index({ revokedAt: 1 }, { expireAfterSeconds: 30 * 86400, sparse: true })
 
 export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex')
