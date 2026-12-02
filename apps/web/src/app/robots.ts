@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/account/'],
+        disallow: ['/api/', '/account/', '/admin/'],
       },
     ],
     sitemap: 'https://mohamed-ghabour.info/sitemap.xml',

@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { getAllProjects } from '@/lib/api/projects'
 import { getAllPosts } from '@/lib/api/blog'
 
-const baseUrl = 'https://mohamed-ghabour.info'
+const baseUrl = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'https://mohamed-ghabour.info'
 const locales = ['en', 'ar'] as const
 
 function localizedRoutes(path: string, priority = 0.8) {

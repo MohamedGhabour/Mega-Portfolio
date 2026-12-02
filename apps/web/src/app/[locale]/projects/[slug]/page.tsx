@@ -17,6 +17,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: project.title[locale as 'en' | 'ar'] ?? project.title.en }
 }
 
+export const dynamicParams = true
+
 export function generateStaticParams() {
   return getAllProjectSlugs().map((slug) => ({ slug }))
 }

@@ -85,7 +85,7 @@ export const authService = {
 
     // Issue 5-minute temp token
     const tempToken = jwt.sign(
-      { sub: user._id.toString(), email: user.email, role: user.role, type: 'temp_mfa' },
+      { sub: user._id.toString(), email: user.email, role: user.role, type: 'admin_temp' },
       config.JWT_SECRET,
       { expiresIn: '5m' } as jwt.SignOptions
     )
@@ -102,7 +102,7 @@ export const authService = {
       throw new UnauthorizedError('Invalid or expired temp token')
     }
 
-    if (payload['type'] !== 'temp_mfa') {
+    if (payload['type'] !== 'admin_temp') {
       throw new UnauthorizedError('Invalid token type')
     }
 
@@ -143,7 +143,7 @@ export const authService = {
   },
 
   // ─── Admin: Refresh ───────────────────────────────────────────────────────────
-  async adminRefresh(rawToken: string): Promise<{ accessToken: string; user: AuthUser }> {
+  async adminRefresh(rawToken: string): Promise<{ accessToken: string; newRefreshToken: string; user: AuthUser }> {
     const tokenRecord = await RefreshTokenModel.findOne({
       tokenHash: hashToken(rawToken),
       revokedAt: { $exists: false },
@@ -173,6 +173,7 @@ export const authService = {
 
     return {
       accessToken,
+      newRefreshToken,
       user: { id: user._id.toString(), email: user.email, name: user.name, role: user.role as AuthUser['role'] },
     }
   },
@@ -330,7 +331,7 @@ export const authService = {
   },
 
   // ─── Visitor: Refresh ─────────────────────────────────────────────────────────
-  async visitorRefresh(rawToken: string): Promise<{ accessToken: string; user: AuthUser }> {
+  async visitorRefresh(rawToken: string): Promise<{ accessToken: string; newRefreshToken: string; user: AuthUser }> {
     const tokenRecord = await RefreshTokenModel.findOne({
       tokenHash: hashToken(rawToken),
       role: 'visitor',
@@ -347,11 +348,11 @@ export const authService = {
     const newRefreshToken = await issueRefreshToken(user._id.toString(), 'visitor')
     const accessToken = issueAccessToken(user._id.toString(), user.email, 'visitor')
 
-    // Store new token hash and return new raw token via cookie (caller sets it)
     await RefreshTokenModel.updateOne({ tokenHash: hashToken(newRefreshToken) }, { $set: { lastUsedAt: new Date() } })
 
     return {
       accessToken,
+      newRefreshToken,
       user: { id: user._id.toString(), email: user.email, name: user.name, role: 'visitor' },
     }
   },

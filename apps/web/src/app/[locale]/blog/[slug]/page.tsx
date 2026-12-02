@@ -19,11 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+export const dynamicParams = true
+export const revalidate = 3600
+
 export function generateStaticParams() {
   return getAllPostSlugs().map((slug) => ({ slug }))
 }
-
-export const revalidate = 3600
 
 export default async function BlogPostPage({ params }: Props) {
   const { slug, locale } = await params

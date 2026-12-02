@@ -13,18 +13,23 @@ import {
 const ADMIN_REFRESH_COOKIE = 'adminRefreshToken'
 const VISITOR_REFRESH_COOKIE = 'visitorRefreshToken'
 
-function setRefreshCookie(res: Response, name: string, token: string): void {
+function setRefreshCookie(res: Response, name: string, token: string, path: string): void {
   res.cookie(name, token, {
     httpOnly: true,
     secure: process.env['NODE_ENV'] === 'production',
     sameSite: 'strict',
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: '/api/v1/auth',
+    path,
   })
 }
 
-function clearRefreshCookie(res: Response, name: string): void {
-  res.clearCookie(name, { httpOnly: true, secure: true, sameSite: 'strict', path: '/api/v1/auth' })
+function clearRefreshCookie(res: Response, name: string, path: string): void {
+  res.clearCookie(name, {
+    httpOnly: true,
+    secure: process.env['NODE_ENV'] === 'production',
+    sameSite: 'strict',
+    path,
+  })
 }
 
 export const authController = {
@@ -40,7 +45,7 @@ export const authController = {
     try {
       const dto = adminMfaSchema.parse(req.body)
       const result = await authService.adminLoginStep2(dto)
-      setRefreshCookie(res, ADMIN_REFRESH_COOKIE, result.refreshToken)
+      setRefreshCookie(res, ADMIN_REFRESH_COOKIE, result.refreshToken, '/api/v1/auth/admin')
       res.json({ data: { accessToken: result.accessToken, user: result.user } })
     } catch (err) { next(err) }
   },
@@ -53,7 +58,8 @@ export const authController = {
         return
       }
       const result = await authService.adminRefresh(rawToken)
-      res.json({ data: result })
+      setRefreshCookie(res, ADMIN_REFRESH_COOKIE, result.newRefreshToken, '/api/v1/auth/admin')
+      res.json({ data: { accessToken: result.accessToken, user: result.user } })
     } catch (err) { next(err) }
   },
 
@@ -61,7 +67,7 @@ export const authController = {
     try {
       const rawToken = req.cookies[ADMIN_REFRESH_COOKIE] as string | undefined
       await authService.adminLogout(rawToken)
-      clearRefreshCookie(res, ADMIN_REFRESH_COOKIE)
+      clearRefreshCookie(res, ADMIN_REFRESH_COOKIE, '/api/v1/auth/admin')
       res.json({ data: { message: 'Logged out' } })
     } catch (err) { next(err) }
   },
@@ -110,7 +116,7 @@ export const authController = {
     try {
       const dto = googleAuthSchema.parse(req.body)
       const result = await authService.googleAuth(dto)
-      setRefreshCookie(res, VISITOR_REFRESH_COOKIE, result.refreshToken)
+      setRefreshCookie(res, VISITOR_REFRESH_COOKIE, result.refreshToken, '/api/v1/auth/visitor')
       res.json({ data: { accessToken: result.accessToken, user: result.user } })
     } catch (err) { next(err) }
   },
@@ -123,7 +129,8 @@ export const authController = {
         return
       }
       const result = await authService.visitorRefresh(rawToken)
-      res.json({ data: result })
+      setRefreshCookie(res, VISITOR_REFRESH_COOKIE, result.newRefreshToken, '/api/v1/auth/visitor')
+      res.json({ data: { accessToken: result.accessToken, user: result.user } })
     } catch (err) { next(err) }
   },
 
@@ -131,7 +138,7 @@ export const authController = {
     try {
       const rawToken = req.cookies[VISITOR_REFRESH_COOKIE] as string | undefined
       if (rawToken) await authService.adminLogout(rawToken)
-      clearRefreshCookie(res, VISITOR_REFRESH_COOKIE)
+      clearRefreshCookie(res, VISITOR_REFRESH_COOKIE, '/api/v1/auth/visitor')
       res.json({ data: { message: 'Logged out' } })
     } catch (err) { next(err) }
   },

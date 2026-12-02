@@ -1,5 +1,6 @@
 import { Router, Request } from 'express'
 import { z } from 'zod'
+import crypto from 'crypto'
 import { ContactModel } from './contact.model'
 import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
 import { NotFoundError } from '../../shared/errors/app-error'
@@ -15,8 +16,9 @@ const submitSchema = z.object({
   message: z.string().min(10).max(2000),
 })
 
-function getIp(req: Request): string {
-  return req.ip ?? req.socket.remoteAddress ?? 'unknown'
+function getHashedIp(req: Request): string {
+  const raw = req.ip ?? req.socket.remoteAddress ?? 'unknown'
+  return crypto.createHash('sha256').update(raw).digest('hex')
 }
 
 export const contactRouter: ReturnType<typeof Router> = Router()
@@ -24,7 +26,7 @@ export const contactRouter: ReturnType<typeof Router> = Router()
 contactRouter.post('/', rateLimiter.contact, async (req, res, next) => {
   try {
     const dto = submitSchema.parse(req.body)
-    const inquiry = await ContactModel.create({ ...dto, ipAddress: getIp(req) })
+    const inquiry = await ContactModel.create({ ...dto, ipAddress: getHashedIp(req) })
     sendEmail({
       to: dto.email,
       subject: 'Message received',
