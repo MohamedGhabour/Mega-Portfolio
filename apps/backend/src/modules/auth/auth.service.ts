@@ -5,6 +5,7 @@ import * as OTPAuth from 'otpauth'
 import QRCode from 'qrcode'
 import { OAuth2Client } from 'google-auth-library'
 import { config } from '../../config'
+import { encryptMfaSecret, decryptMfaSecret } from '../../shared/utils/mfa-crypto'
 import { UserModel } from '../users/users.model'
 import { RefreshTokenModel, hashToken } from './refresh-token.model'
 import { sendEmail } from '../../shared/email/email.service'
@@ -27,8 +28,16 @@ import type { JwtPayload } from '../../shared/middleware/require-auth'
 
 const LOCKOUT_ATTEMPTS = 5
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000
-const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const INACTIVITY_TIMEOUT_MS = 8 * 60 * 60 * 1000
+
+function parseDurationMs(duration: string): number {
+  const match = /^(\d+)(s|m|h|d)$/.exec(duration)
+  if (!match) throw new Error(`Invalid duration string: "${duration}". Expected format: <number><s|m|h|d>`)
+  const value = parseInt(match[1]!, 10)
+  const unit = match[2] as 's' | 'm' | 'h' | 'd'
+  const multipliers = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }
+  return value * multipliers[unit]
+}
 
 function issueAccessToken(userId: string, email: string, role: string): string {
   return jwt.sign(
@@ -40,7 +49,8 @@ function issueAccessToken(userId: string, email: string, role: string): string {
 
 async function issueRefreshToken(userId: string, role: string): Promise<string> {
   const token = crypto.randomBytes(40).toString('hex')
-  const expiresAt = new Date(Date.now() + REFRESH_COOKIE_MAX_AGE_MS)
+  const refreshTtlMs = parseDurationMs(config.JWT_REFRESH_EXPIRES_IN)
+  const expiresAt = new Date(Date.now() + refreshTtlMs)
   await RefreshTokenModel.create({
     tokenHash: hashToken(token),
     userId,
@@ -114,8 +124,9 @@ export const authService = {
     } else {
       if (!user.mfaSecret) throw new ForbiddenError('MFA not configured')
 
+      const plaintextSecret = decryptMfaSecret(user.mfaSecret, config.MFA_ENCRYPTION_KEY)
       const totp = new OTPAuth.TOTP({
-        secret: OTPAuth.Secret.fromBase32(user.mfaSecret),
+        secret: OTPAuth.Secret.fromBase32(plaintextSecret),
         digits: 6,
         period: 30,
       })
@@ -213,8 +224,9 @@ export const authService = {
     const uri = totp.toString()
     const qrCode = await QRCode.toDataURL(uri)
 
-    // Store secret temporarily (not enrolled yet)
-    await UserModel.updateOne({ _id: userId }, { $set: { mfaSecret: secret.base32 } })
+    // Encrypt and store secret temporarily (not enrolled yet)
+    const encryptedSecret = encryptMfaSecret(secret.base32, config.MFA_ENCRYPTION_KEY)
+    await UserModel.updateOne({ _id: userId }, { $set: { mfaSecret: encryptedSecret } })
 
     return { secret: secret.base32, uri, qrCode }
   },
@@ -224,8 +236,9 @@ export const authService = {
     const user = await UserModel.findById(userId).select('+mfaSecret')
     if (!user?.mfaSecret) throw new ForbiddenError('MFA enrollment not initiated')
 
+    const plaintextSecret = decryptMfaSecret(user.mfaSecret, config.MFA_ENCRYPTION_KEY)
     const totp = new OTPAuth.TOTP({
-      secret: OTPAuth.Secret.fromBase32(user.mfaSecret),
+      secret: OTPAuth.Secret.fromBase32(plaintextSecret),
       digits: 6,
       period: 30,
     })

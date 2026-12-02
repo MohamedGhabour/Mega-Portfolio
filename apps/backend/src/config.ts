@@ -8,10 +8,9 @@ const envSchema = z.object({
 
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('15m'),
-  JWT_REFRESH_SECRET: z.string().min(32),
-  JWT_REFRESH_EXPIRES_IN: z.string().default('30d'),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
 
-  MFA_ENCRYPTION_KEY: z.string().min(32),
+  MFA_ENCRYPTION_KEY: z.string().length(64).regex(/^[0-9a-f]+$/i, 'MFA_ENCRYPTION_KEY must be a 64-character hex string (run: openssl rand -hex 32)'),
 
   R2_ACCOUNT_ID: z.string().default(''),
   R2_ACCESS_KEY_ID: z.string().default(''),

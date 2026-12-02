@@ -1,10 +1,16 @@
 # Known Limitations
 
-**Last updated:** 2026-12-02 (Phase 8)
+**Last updated:** 2026-12-02 (Phase 9A.2)
 
 ## Security
 
-*(No open security limitations — all Phase 6 security items have been resolved.)*
+*(No open security limitations — all Phase 6–9A items have been resolved.)*
+
+### Resolved in Phase 9A.2
+
+| Item | Resolution |
+|------|-----------|
+| TOTP secrets stored as plaintext base32 in MongoDB | **FIXED (Phase 9A.2):** `mfaSecret` is now encrypted with AES-256-GCM before storage. Key: `MFA_ENCRYPTION_KEY` (64-char hex, 32 bytes). Wire format: `v1:<iv_hex>:<authtag_hex>:<ciphertext_hex>`. Legacy plaintext records are auto-detected by the absence of the `v1:` prefix and remain readable without re-encryption. New enrollments and updates always store encrypted secrets. Tamper detection via GCM auth tag. |
 
 ### Resolved in Phase 7–8
 
