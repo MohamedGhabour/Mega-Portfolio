@@ -36,8 +36,16 @@ export default function ContactPage() {
   async function onSubmit(data: ContactFormData) {
     setStatus('submitting')
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      console.info('Contact form submission:', data)
+      const apiUrl = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:4000'
+      const res = await fetch(`${apiUrl}/api/v1/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error((err as { error?: { message?: string } }).error?.message ?? 'Submission failed')
+      }
       setStatus('success')
       reset()
     } catch {

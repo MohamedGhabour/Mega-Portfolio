@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { useTranslations } from 'next-intl'
 import type { Metadata } from 'next'
-import { skillCategories } from '@/data/skills'
+import { getSkillCategories } from '@/lib/api/skills'
 import { cn } from '@/lib/utils'
 
 export async function generateMetadata({
@@ -14,8 +14,9 @@ export async function generateMetadata({
   return { title: t('title') }
 }
 
-export default function SkillsPage() {
+export default async function SkillsPage() {
   const t = useTranslations('Skills')
+  const skillCategories = await getSkillCategories()
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">

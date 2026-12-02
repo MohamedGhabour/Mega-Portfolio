@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 import type { ISkill, PaginatedResponse } from '@mega/types'
 
@@ -28,6 +29,9 @@ export default function SkillsPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Skills</h1>
+        <Link to="/skills/new" style={{ background: '#6366f1', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', textDecoration: 'none', fontSize: '0.875rem' }}>
+          + New Skill
+        </Link>
       </div>
 
       {Object.entries(byCategory).map(([cat, skills]) => (
@@ -38,6 +42,7 @@ export default function SkillsPage() {
               <div key={s.id} style={{ background: '#1e293b', borderRadius: '0.5rem', padding: '0.5rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ color: '#f1f5f9', fontSize: '0.875rem' }}>{s.name.en}</span>
                 <span style={{ color: '#6366f1', fontSize: '0.75rem' }}>{'★'.repeat(s.proficiency)}</span>
+                <Link to={`/skills/${s.id}/edit`} style={{ background: 'none', border: 'none', color: '#6366f1', textDecoration: 'none', cursor: 'pointer', fontSize: '0.75rem', padding: '0' }}>✎</Link>
                 <button onClick={() => { if (confirm('Delete skill?')) deleteMutation.mutate(s.id) }} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.75rem', padding: '0' }}>×</button>
               </div>
             ))}

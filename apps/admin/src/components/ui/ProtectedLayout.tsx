@@ -1,4 +1,6 @@
+import { useState, useEffect } from 'react'
 import { Navigate, Outlet, Link, useLocation } from 'react-router-dom'
+import axios from 'axios'
 import { tokenStore } from '../../store/auth'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -19,6 +21,31 @@ const NAV_ITEMS = [
 export default function ProtectedLayout() {
   const location = useLocation()
   const { logout } = useAuth()
+  const [authChecked, setAuthChecked] = useState(tokenStore.isAuthenticated())
+
+  useEffect(() => {
+    if (tokenStore.isAuthenticated()) return
+    axios
+      .post<{ data: { accessToken: string; user: { id: string; email: string; name: string; role: 'super_admin' | 'editor' | 'visitor' } } }>(
+        '/api/v1/auth/admin/refresh',
+        {},
+        { withCredentials: true }
+      )
+      .then((res) => {
+        const { accessToken, user } = res.data.data
+        tokenStore.setAuth(accessToken, user)
+      })
+      .catch(() => { /* no valid cookie — will redirect to /login */ })
+      .finally(() => setAuthChecked(true))
+  }, [])
+
+  if (!authChecked) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#0f172a', color: '#94a3b8' }}>
+        Authenticating…
+      </div>
+    )
+  }
 
   if (!tokenStore.isAuthenticated()) {
     return <Navigate to="/login" state={{ from: location }} replace />

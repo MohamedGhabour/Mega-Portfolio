@@ -5,9 +5,9 @@ import { Link } from '@/lib/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { getFeaturedProjects } from '@/data/projects'
-import { getFeaturedPosts } from '@/data/blog'
-import { services } from '@/data/services'
+import { getFeaturedProjects } from '@/lib/api/projects'
+import { getFeaturedPosts } from '@/lib/api/blog'
+import { getAllServices } from '@/lib/api/services'
 
 export async function generateMetadata({
   params,
@@ -19,10 +19,13 @@ export async function generateMetadata({
   return { title: t('title') }
 }
 
-export default function HomePage() {
+export default async function HomePage() {
   const t = useTranslations('Home')
-  const featuredProjects = getFeaturedProjects()
-  const latestPosts = getFeaturedPosts()
+  const [featuredProjects, latestPosts, services] = await Promise.all([
+    getFeaturedProjects(),
+    getFeaturedPosts(),
+    getAllServices(),
+  ])
 
   return (
     <>

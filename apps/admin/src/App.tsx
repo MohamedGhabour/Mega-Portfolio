@@ -4,10 +4,15 @@ import ProtectedLayout from './components/ui/ProtectedLayout'
 import LoginPage from './pages/auth/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import ProjectsPage from './pages/projects/ProjectsPage'
+import ProjectFormPage from './pages/projects/ProjectFormPage'
 import BlogPage from './pages/blog/BlogPage'
+import BlogFormPage from './pages/blog/BlogFormPage'
 import SkillsPage from './pages/skills/SkillsPage'
+import SkillFormPage from './pages/skills/SkillFormPage'
 import ExperiencePage from './pages/experience/ExperiencePage'
+import ExperienceFormPage from './pages/experience/ExperienceFormPage'
 import ServicesPage from './pages/services/ServicesPage'
+import ServiceFormPage from './pages/services/ServiceFormPage'
 import BookingsPage from './pages/bookings/BookingsPage'
 import ContactsPage from './pages/contacts/ContactsPage'
 import MediaPage from './pages/media/MediaPage'
@@ -32,10 +37,20 @@ export default function App() {
           <Route element={<ProtectedLayout />}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/new" element={<ProjectFormPage />} />
+            <Route path="/projects/:id/edit" element={<ProjectFormPage />} />
             <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/new" element={<BlogFormPage />} />
+            <Route path="/blog/:id/edit" element={<BlogFormPage />} />
             <Route path="/skills" element={<SkillsPage />} />
+            <Route path="/skills/new" element={<SkillFormPage />} />
+            <Route path="/skills/:id/edit" element={<SkillFormPage />} />
             <Route path="/experience" element={<ExperiencePage />} />
+            <Route path="/experience/new" element={<ExperienceFormPage />} />
+            <Route path="/experience/:id/edit" element={<ExperienceFormPage />} />
             <Route path="/services" element={<ServicesPage />} />
+            <Route path="/services/new" element={<ServiceFormPage />} />
+            <Route path="/services/:id/edit" element={<ServiceFormPage />} />
             <Route path="/bookings" element={<BookingsPage />} />
             <Route path="/contacts" element={<ContactsPage />} />
             <Route path="/media" element={<MediaPage />} />

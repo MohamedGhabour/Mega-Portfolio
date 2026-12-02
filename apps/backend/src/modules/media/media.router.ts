@@ -4,8 +4,9 @@ import { mediaService } from './media.service'
 import { MediaAssetModel } from './media.model'
 import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
 import { rateLimiter } from '../../shared/middleware/rate-limiter'
-import { NotFoundError } from '../../shared/errors/app-error'
+import { NotFoundError, ValidationError } from '../../shared/errors/app-error'
 import { paginationSchema } from '../../shared/utils/pagination'
+import { validateMagicBytes } from '../../shared/utils/magic-bytes'
 
 const presignSchema = z.object({
   filename: z.string().min(1),
@@ -16,11 +17,12 @@ const presignSchema = z.object({
 
 const confirmSchema = z.object({
   assetId: z.string().min(1),
-  key: z.string().min(1),
+  key: z.string().min(1).regex(/^[a-zA-Z0-9/_.\-]+$/, 'Invalid key format'),
   filename: z.string().min(1),
   mimeType: z.string().min(1),
   size: z.number().int().positive(),
   url: z.string().url(),
+  fileHeader: z.string().min(1),
 })
 
 export const mediaRouter: ReturnType<typeof Router> = Router()
@@ -67,7 +69,7 @@ mediaRouter.post(
   }
 )
 
-// Confirm upload — creates MediaAsset record
+// Confirm upload — validates magic bytes then creates MediaAsset record
 mediaRouter.post(
   '/confirm',
   requireAuth,
@@ -75,6 +77,17 @@ mediaRouter.post(
   async (req, res, next) => {
     try {
       const dto = confirmSchema.parse(req.body)
+
+      // Magic-byte MIME validation
+      if (!validateMagicBytes(dto.fileHeader, dto.mimeType)) {
+        throw new ValidationError('File content does not match declared MIME type')
+      }
+
+      // Path traversal protection
+      if (dto.key.includes('..')) {
+        throw new ValidationError('Invalid key: path traversal not allowed')
+      }
+
       const asset = await MediaAssetModel.create({
         key: dto.key,
         filename: dto.filename,

@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { Link } from '@/lib/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { projects } from '@/data/projects'
+import { getAllProjects } from '@/lib/api/projects'
 
 export async function generateMetadata({
   params,
@@ -16,8 +16,9 @@ export async function generateMetadata({
   return { title: t('title') }
 }
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
   const t = useTranslations('Projects')
+  const projects = await getAllProjects()
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 import type { IProject, PaginatedResponse } from '@mega/types'
 
@@ -29,9 +30,9 @@ export default function ProjectsPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Projects</h1>
-        <a href="/projects/new" style={{ background: '#6366f1', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', textDecoration: 'none', fontSize: '0.875rem' }}>
+        <Link to="/projects/new" style={{ background: '#6366f1', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', textDecoration: 'none', fontSize: '0.875rem' }}>
           + New Project
-        </a>
+        </Link>
       </div>
 
       <div style={{ background: '#1e293b', borderRadius: '0.75rem', overflow: 'hidden' }}>
@@ -54,6 +55,9 @@ export default function ProjectsPage() {
                 </td>
                 <td style={{ padding: '0.75rem 1rem', color: '#94a3b8', fontSize: '0.8rem' }}>{p.technologies?.slice(0, 3).join(', ')}</td>
                 <td style={{ padding: '0.75rem 1rem' }}>
+                  <Link to={`/projects/${p.id}/edit`} style={{ background: 'none', border: '1px solid #334155', color: '#94a3b8', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', textDecoration: 'none', fontSize: '0.75rem', marginRight: '0.5rem' }}>
+                    Edit
+                  </Link>
                   <button onClick={() => publishMutation.mutate({ id: p.id, status: p.status })} style={{ background: 'none', border: '1px solid #334155', color: '#94a3b8', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', cursor: 'pointer', fontSize: '0.75rem', marginRight: '0.5rem' }}>
                     {p.status === 'published' ? 'Unpublish' : 'Publish'}
                   </button>

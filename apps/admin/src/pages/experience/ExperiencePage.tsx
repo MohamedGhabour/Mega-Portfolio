@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 import type { IExperience, PaginatedResponse } from '@mega/types'
 
@@ -19,7 +20,12 @@ export default function ExperiencePage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.5rem', marginBottom: '1.5rem' }}>Experience</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+        <h1 style={{ fontSize: '1.5rem' }}>Experience</h1>
+        <Link to="/experience/new" style={{ background: '#6366f1', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', textDecoration: 'none', fontSize: '0.875rem' }}>
+          + New Experience
+        </Link>
+      </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {data?.data.map((e) => (
@@ -31,9 +37,14 @@ export default function ExperiencePage() {
               </div>
               <div style={{ color: '#64748b', fontSize: '0.8rem', marginTop: '0.5rem' }}>{e.technologies?.slice(0, 5).join(', ')}</div>
             </div>
-            <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(e.id) }} style={{ background: 'none', border: '1px solid #7f1d1d', color: '#fca5a5', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', cursor: 'pointer', fontSize: '0.75rem' }}>
-              Delete
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <Link to={`/experience/${e.id}/edit`} style={{ background: 'none', border: '1px solid #334155', color: '#94a3b8', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', textDecoration: 'none', fontSize: '0.75rem' }}>
+                Edit
+              </Link>
+              <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(e.id) }} style={{ background: 'none', border: '1px solid #7f1d1d', color: '#fca5a5', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', cursor: 'pointer', fontSize: '0.75rem' }}>
+                Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>

@@ -5,6 +5,8 @@ import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
 import { NotFoundError } from '../../shared/errors/app-error'
 import { rateLimiter } from '../../shared/middleware/rate-limiter'
 import { paginationSchema } from '../../shared/utils/pagination'
+import { sendEmail } from '../../shared/email/email.service'
+import { contactConfirmationTemplate } from '../../shared/email/templates/contact-confirmation'
 
 const submitSchema = z.object({
   name: z.string().min(2).max(100),
@@ -23,6 +25,11 @@ contactRouter.post('/', rateLimiter.contact, async (req, res, next) => {
   try {
     const dto = submitSchema.parse(req.body)
     const inquiry = await ContactModel.create({ ...dto, ipAddress: getIp(req) })
+    sendEmail({
+      to: dto.email,
+      subject: 'Message received',
+      html: contactConfirmationTemplate({ name: dto.name, subject: dto.subject }),
+    }).catch((err: unknown) => console.error('[email:contact-confirmation]', err))
     res.status(201).json({ data: { id: inquiry._id, message: 'Inquiry submitted' } })
   } catch (err) { next(err) }
 })

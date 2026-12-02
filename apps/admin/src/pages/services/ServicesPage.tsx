@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 import type { IService, PaginatedResponse } from '@mega/types'
 
@@ -19,7 +20,12 @@ export default function ServicesPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.5rem', marginBottom: '1.5rem' }}>Services</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+        <h1 style={{ fontSize: '1.5rem' }}>Services</h1>
+        <Link to="/services/new" style={{ background: '#6366f1', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', textDecoration: 'none', fontSize: '0.875rem' }}>
+          + New Service
+        </Link>
+      </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
         {data?.data.map((s) => (
@@ -32,9 +38,14 @@ export default function ServicesPage() {
             </div>
             <div style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '0.75rem' }}>{s.description.en}</div>
             {s.priceRange && <div style={{ color: '#6366f1', fontSize: '0.875rem', marginBottom: '0.75rem' }}>{s.priceRange.en}</div>}
-            <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(s.id) }} style={{ background: 'none', border: '1px solid #7f1d1d', color: '#fca5a5', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', cursor: 'pointer', fontSize: '0.75rem' }}>
-              Delete
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <Link to={`/services/${s.id}/edit`} style={{ background: 'none', border: '1px solid #334155', color: '#94a3b8', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', textDecoration: 'none', fontSize: '0.75rem' }}>
+                Edit
+              </Link>
+              <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(s.id) }} style={{ background: 'none', border: '1px solid #7f1d1d', color: '#fca5a5', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', cursor: 'pointer', fontSize: '0.75rem' }}>
+                Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>

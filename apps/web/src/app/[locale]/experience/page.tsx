@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { useTranslations } from 'next-intl'
 import type { Metadata } from 'next'
-import { experiences } from '@/data/experience'
+import { getAllExperiences } from '@/lib/api/experience'
 
 export async function generateMetadata({
   params,
@@ -13,8 +13,9 @@ export async function generateMetadata({
   return { title: t('title') }
 }
 
-export default function ExperiencePage() {
+export default async function ExperiencePage() {
   const t = useTranslations('Experience')
+  const experiences = await getAllExperiences()
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">

@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import type { Metadata } from 'next'
 import { Link } from '@/lib/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
-import { blogPosts } from '@/data/blog'
+import { getAllPosts } from '@/lib/api/blog'
 
 export async function generateMetadata({
   params,
@@ -15,8 +15,9 @@ export async function generateMetadata({
   return { title: t('title') }
 }
 
-export default function BlogPage() {
+export default async function BlogPage() {
   const t = useTranslations('Blog')
+  const blogPosts = await getAllPosts()
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">

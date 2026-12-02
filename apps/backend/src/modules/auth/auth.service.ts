@@ -7,6 +7,8 @@ import { OAuth2Client } from 'google-auth-library'
 import { config } from '../../config'
 import { UserModel } from '../users/users.model'
 import { RefreshTokenModel, hashToken } from './refresh-token.model'
+import { sendEmail } from '../../shared/email/email.service'
+import { passwordResetTemplate } from '../../shared/email/templates/password-reset'
 import {
   UnauthorizedError,
   ForbiddenError,
@@ -260,10 +262,15 @@ export const authService = {
       $set: { passwordResetToken: tokenHash, passwordResetExpires: expires },
     })
 
-    // TODO: send email via Resend with link containing token
-    // For now, log it (never in production)
+    const resetUrl = `${config.ADMIN_URL}/reset-password?token=${token}`
+    await sendEmail({
+      to: user.email,
+      subject: 'Reset your password',
+      html: passwordResetTemplate({ name: user.name, resetUrl, expiresInMinutes: 60 }),
+    }).catch((err: unknown) => console.error('[email:password-reset]', err))
+
     if (config.NODE_ENV === 'development') {
-      console.info(`[DEV] Password reset token for ${dto.email}: ${token}`)
+      console.info(`[DEV] Password reset URL: ${resetUrl}`)
     }
   },
 
