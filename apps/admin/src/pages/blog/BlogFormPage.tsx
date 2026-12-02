@@ -4,6 +4,39 @@ import { blogApi } from '../../lib/api'
 import LocalizedField from '../../components/ui/LocalizedField'
 import FormSection from '../../components/ui/FormSection'
 
+function renderMarkdown(md: string): string {
+  if (!md) return '<em style="color:#475569">Nothing to preview.</em>'
+  let html = md
+    // Escape HTML entities first
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    // Fenced code blocks
+    .replace(/```[\w]*\n?([\s\S]*?)```/g, '<pre style="background:#0f172a;border:1px solid #334155;padding:0.75rem;border-radius:0.375rem;overflow-x:auto;font-size:0.8125rem;line-height:1.5"><code>$1</code></pre>')
+    // Inline code
+    .replace(/`([^`]+)`/g, '<code style="background:#1e293b;padding:0.1em 0.4em;border-radius:0.25rem;font-size:0.875em">$1</code>')
+    // Headers
+    .replace(/^#### (.+)$/gm, '<h4 style="font-size:1rem;font-weight:600;margin:1rem 0 0.25rem">$1</h4>')
+    .replace(/^### (.+)$/gm, '<h3 style="font-size:1.125rem;font-weight:700;margin:1.25rem 0 0.5rem">$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2 style="font-size:1.25rem;font-weight:700;margin:1.5rem 0 0.5rem">$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1 style="font-size:1.5rem;font-weight:700;margin:1.5rem 0 0.75rem">$1</h1>')
+    // Bold + italic
+    .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    // Links
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color:#818cf8;text-decoration:underline" target="_blank" rel="noopener">$1</a>')
+    // Unordered lists
+    .replace(/^[*-] (.+)$/gm, '<li style="margin:0.25rem 0 0.25rem 1.25rem;list-style:disc">$1</li>')
+    // Ordered lists
+    .replace(/^\d+\. (.+)$/gm, '<li style="margin:0.25rem 0 0.25rem 1.25rem;list-style:decimal">$1</li>')
+    // Blockquotes
+    .replace(/^&gt; (.+)$/gm, '<blockquote style="border-left:3px solid #6366f1;padding:0.25rem 0.75rem;color:#94a3b8;margin:0.75rem 0">$1</blockquote>')
+    // Horizontal rules
+    .replace(/^---+$/gm, '<hr style="border-color:#334155;margin:1rem 0">')
+    // Double newline → paragraph breaks
+    .replace(/\n{2,}/g, '</p><p style="margin:0.75rem 0">')
+  return `<p style="margin:0.75rem 0">${html}</p>`
+}
+
 const inputStyle = {
   width: '100%',
   background: '#0f172a',
@@ -33,6 +66,7 @@ export default function BlogFormPage() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [previewLang, setPreviewLang] = useState<'en' | 'ar' | null>(null)
 
   const [titleEn, setTitleEn] = useState('')
   const [titleAr, setTitleAr] = useState('')
@@ -110,7 +144,21 @@ export default function BlogFormPage() {
         </FormSection>
 
         <FormSection title="Content">
-          <LocalizedField label="Full content (Markdown)" enValue={contentEn} arValue={contentAr} onEnChange={setContentEn} onArChange={setContentAr} multiline />
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
+            <span style={{ color: '#94a3b8', fontSize: '0.75rem', alignSelf: 'center' }}>Preview:</span>
+            {(['en', 'ar'] as const).map((lang) => (
+              <button key={lang} type="button" onClick={() => setPreviewLang(previewLang === lang ? null : lang)}
+                style={{ ...btnStyle(previewLang === lang ? 'primary' : 'ghost'), padding: '0.25rem 0.75rem', fontSize: '0.75rem' }}>
+                {lang.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          {previewLang ? (
+            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '0.375rem', padding: '1rem', minHeight: '12rem', color: '#f1f5f9', fontSize: '0.875rem', lineHeight: '1.6' }}
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(previewLang === 'en' ? contentEn : contentAr) }} />
+          ) : (
+            <LocalizedField label="Full content (Markdown)" enValue={contentEn} arValue={contentAr} onEnChange={setContentEn} onArChange={setContentAr} multiline />
+          )}
         </FormSection>
 
         <FormSection title="Metadata">

@@ -1,12 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { UnauthorizedError } from '../../shared/errors/app-error'
+import { UnauthorizedError, ForbiddenError } from '../../shared/errors/app-error'
 
 vi.mock('../users/users.model', () => ({
   UserModel: {
     findOne: vi.fn(),
     findById: vi.fn(),
-    findByIdAndUpdate: vi.fn(),
+    updateOne: vi.fn(),
   },
+}))
+
+vi.mock('./refresh-token.model', () => ({
+  RefreshTokenModel: {
+    findOne: vi.fn(),
+    create: vi.fn(),
+    updateOne: vi.fn(),
+    updateMany: vi.fn(),
+  },
+  hashToken: vi.fn((t: string) => `hash:${t}`),
 }))
 
 vi.mock('bcryptjs', () => ({
@@ -17,75 +27,90 @@ vi.mock('jsonwebtoken', () => ({
   default: {
     sign: vi.fn().mockReturnValue('mock-token'),
     verify: vi.fn(),
-    decode: vi.fn().mockReturnValue({ iat: 0, exp: 900 }),
   },
 }))
+
+vi.mock('../../shared/email/email.service', () => ({ sendEmail: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('otpauth', () => ({ TOTP: vi.fn(), Secret: { fromBase32: vi.fn() } }))
+vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn() } }))
+vi.mock('google-auth-library', () => ({ OAuth2Client: vi.fn() }))
 
 import { UserModel } from '../users/users.model'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { authService } from './auth.service'
 
-describe('authService.adminLogin', () => {
+const mockUser = {
+  _id: { toString: () => 'user-id' },
+  email: 'admin@example.com',
+  name: 'Admin',
+  role: 'super_admin',
+  passwordHash: '$2a$12$hash',
+  mfaEnrolled: false,
+  mfaEnabled: false,
+  mfaBackupCodes: [],
+  loginAttempts: 0,
+  lockedUntil: null,
+}
+
+describe('authService.adminLoginStep1', () => {
   beforeEach(() => { vi.clearAllMocks() })
 
   it('throws UnauthorizedError when user not found', async () => {
     vi.mocked(UserModel.findOne).mockReturnValue({
       select: vi.fn().mockResolvedValue(null),
     } as unknown as ReturnType<typeof UserModel.findOne>)
+    vi.mocked(bcrypt.compare).mockResolvedValue(false as never)
 
     await expect(
-      authService.adminLogin({ email: 'x@x.com', password: 'pass' })
+      authService.adminLoginStep1({ email: 'x@x.com', password: 'pass' })
     ).rejects.toThrow(UnauthorizedError)
   })
 
   it('throws UnauthorizedError on wrong password', async () => {
     vi.mocked(UserModel.findOne).mockReturnValue({
-      select: vi.fn().mockResolvedValue({ passwordHash: 'hash', mfaEnabled: false }),
+      select: vi.fn().mockResolvedValue({ ...mockUser }),
+    } as unknown as ReturnType<typeof UserModel.findOne>)
+    vi.mocked(bcrypt.compare).mockResolvedValue(false as never)
+    vi.mocked(UserModel.updateOne).mockResolvedValue({ modifiedCount: 1 } as unknown as never)
+
+    await expect(
+      authService.adminLoginStep1({ email: 'admin@example.com', password: 'wrong' })
+    ).rejects.toThrow(UnauthorizedError)
+  })
+
+  it('throws UnauthorizedError when account is locked', async () => {
+    const lockedUser = { ...mockUser, lockedUntil: new Date(Date.now() + 999999) }
+    vi.mocked(UserModel.findOne).mockReturnValue({
+      select: vi.fn().mockResolvedValue(lockedUser),
     } as unknown as ReturnType<typeof UserModel.findOne>)
     vi.mocked(bcrypt.compare).mockResolvedValue(false as never)
 
     await expect(
-      authService.adminLogin({ email: 'admin@x.com', password: 'wrong' })
+      authService.adminLoginStep1({ email: 'admin@example.com', password: 'any' })
     ).rejects.toThrow(UnauthorizedError)
   })
 
-  it('returns requiresMfa when MFA enabled but no code provided', async () => {
+  it('returns mfa_required status and tempToken on success', async () => {
     vi.mocked(UserModel.findOne).mockReturnValue({
-      select: vi.fn().mockResolvedValue({
-        _id: { toString: () => 'user-id' },
-        passwordHash: 'hash',
-        mfaEnabled: true,
-        mfaSecret: 'SECRET',
-        mfaBackupCodes: [],
-      }),
+      select: vi.fn().mockResolvedValue({ ...mockUser }),
     } as unknown as ReturnType<typeof UserModel.findOne>)
     vi.mocked(bcrypt.compare).mockResolvedValue(true as never)
+    vi.mocked(UserModel.updateOne).mockResolvedValue({ modifiedCount: 1 } as unknown as never)
+    vi.mocked(jwt.sign).mockReturnValue('temp-token' as unknown as never)
 
-    const result = await authService.adminLogin({ email: 'admin@x.com', password: 'correct' })
-    expect(result).toEqual({ requiresMfa: true })
-  })
-
-  it('returns token pair on successful login without MFA', async () => {
-    vi.mocked(UserModel.findOne).mockReturnValue({
-      select: vi.fn().mockResolvedValue({
-        _id: { toString: () => 'user-id' },
-        passwordHash: 'hash',
-        mfaEnabled: false,
-      }),
-    } as unknown as ReturnType<typeof UserModel.findOne>)
-    vi.mocked(bcrypt.compare).mockResolvedValue(true as never)
-    vi.mocked(jwt.sign).mockReturnValue('mock-token' as unknown as never)
-    vi.mocked(jwt.decode).mockReturnValue({ iat: 0, exp: 900 } as unknown as never)
-
-    const result = await authService.adminLogin({ email: 'admin@x.com', password: 'correct' })
-    expect(result).toMatchObject({ accessToken: 'mock-token', refreshToken: 'mock-token' })
+    const result = await authService.adminLoginStep1({ email: 'admin@example.com', password: 'correct' })
+    expect(result).toEqual({ status: 'mfa_required', tempToken: 'temp-token' })
   })
 })
 
-describe('authService.refreshTokens', () => {
-  it('throws UnauthorizedError on invalid refresh token', async () => {
-    vi.mocked(jwt.verify).mockImplementation(() => { throw new Error('expired') })
-    await expect(authService.refreshTokens('bad-token')).rejects.toThrow(UnauthorizedError)
+describe('authService.adminRefresh', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+
+  it('throws UnauthorizedError when refresh token not found', async () => {
+    const { RefreshTokenModel } = await import('./refresh-token.model')
+    vi.mocked(RefreshTokenModel.findOne).mockResolvedValue(null)
+
+    await expect(authService.adminRefresh('bad-token')).rejects.toThrow(UnauthorizedError)
   })
 })

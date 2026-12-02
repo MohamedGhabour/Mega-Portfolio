@@ -6,7 +6,8 @@ import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
 import { rateLimiter } from '../../shared/middleware/rate-limiter'
 import { NotFoundError, ValidationError } from '../../shared/errors/app-error'
 import { paginationSchema } from '../../shared/utils/pagination'
-import { validateMagicBytes } from '../../shared/utils/magic-bytes'
+import { validateMagicBytes, detectMimeType } from '../../shared/utils/magic-bytes'
+import { logger } from '../../logger'
 
 const presignSchema = z.object({
   filename: z.string().min(1),
@@ -78,14 +79,36 @@ mediaRouter.post(
     try {
       const dto = confirmSchema.parse(req.body)
 
-      // Magic-byte MIME validation
-      if (!validateMagicBytes(dto.fileHeader, dto.mimeType)) {
-        throw new ValidationError('File content does not match declared MIME type')
-      }
-
       // Path traversal protection
       if (dto.key.includes('..')) {
         throw new ValidationError('Invalid key: path traversal not allowed')
+      }
+
+      // Extension / MIME consistency check
+      const allowedExtensions: Record<string, string> = {
+        'image/jpeg': 'jpeg', 'image/png': 'png', 'image/webp': 'webp',
+        'image/gif': 'gif', 'image/avif': 'avif',
+      }
+      if (!allowedExtensions[dto.mimeType]) {
+        throw new ValidationError(`MIME type not allowed: ${dto.mimeType}`)
+      }
+
+      // Server-side magic-byte validation: fetch first 32 bytes from R2
+      const serverBytes = await mediaService.getFirstBytes(dto.key, 32)
+      if (serverBytes) {
+        const serverDetected = detectMimeType(serverBytes)
+        if (!serverDetected) {
+          throw new ValidationError('Server-side validation: unrecognized file signature')
+        }
+        if (serverDetected !== dto.mimeType && !(serverDetected === 'image/webp' && dto.mimeType === 'image/webp')) {
+          logger.warn({ key: dto.key, declared: dto.mimeType, detected: serverDetected }, 'MIME type mismatch (server-side)')
+          throw new ValidationError('Server-side validation: file content does not match declared MIME type')
+        }
+      } else {
+        // R2 not configured or fetch failed — fall back to client-provided header
+        if (!validateMagicBytes(dto.fileHeader, dto.mimeType)) {
+          throw new ValidationError('File content does not match declared MIME type')
+        }
       }
 
       const asset = await MediaAssetModel.create({

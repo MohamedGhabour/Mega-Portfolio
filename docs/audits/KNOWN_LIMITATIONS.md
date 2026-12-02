@@ -1,40 +1,28 @@
 # Known Limitations
 
-**Date:** 2026-12-02
+**Last updated:** 2026-12-02 (Phase 8)
 
 ## Security
 
-### File Upload Magic-Byte Validation
-**Limitation:** The `/media/confirm` endpoint validates magic bytes from a client-sent `fileHeader` field (first 16 bytes of the file, base64-encoded). The server does **not** download the object from R2 to perform server-side validation.
+*(No open security limitations — all Phase 6 security items have been resolved.)*
 
-**Risk:** A malicious client could upload arbitrary content to R2 (bypassing the presigned URL's content-type restriction is non-trivial but possible), then send a spoofed `fileHeader` that passes magic-byte checks.
+### Resolved in Phase 7–8
 
-**Mitigation:** Presigned URLs from R2 restrict the `Content-Type` header; the R2 object can only be uploaded with the declared MIME type. Magic-byte check provides a defence-in-depth layer against client-side manipulation.
-
-**Future fix:** Add a background job or webhook that downloads the uploaded object and re-validates magic bytes server-side, then sets `verifiedAt` on the `MediaAsset` record.
-
----
-
-### MFA Backup Codes Stored in Plaintext
-**Limitation:** `mfaBackupCodes` are stored as plaintext strings in MongoDB (selected with `+mfaBackupCodes`).
-
-**Risk:** A database breach exposes backup codes that can be used for account recovery.
-
-**Future fix:** Hash backup codes with bcrypt before storage; compare on use like passwords.
-
----
-
-### No Seed Script for Admin Users
-**Limitation:** There is no CLI seed command to create the initial `super_admin` account. First-run setup requires direct MongoDB access.
-
-**Future fix:** Add `scripts/seed-admin.ts` that reads credentials from env vars and upserts the initial user.
+| Item | Resolution |
+|------|-----------|
+| Magic-byte validation was client-assisted | **FIXED (Phase 8):** `/media/confirm` now fetches the first 32 bytes from R2 via `GetObjectCommand` with `Range: bytes=0-31` and validates server-side. Client header used only as fallback when R2 credentials are not configured. |
+| MFA backup codes stored in plaintext | **FIXED (Phase 7):** Backup codes are bcrypt-hashed before storage. Verification uses `bcrypt.compare`; legacy plaintext codes are detected by the absence of a `$2` prefix and compared directly for backward compatibility. |
+| No seed script for admin users | **FIXED (Phase 7):** `apps/backend/src/scripts/seed-admin.ts` creates the initial `super_admin` from env vars (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`). Idempotent — will not overwrite an existing account. |
+| No audit log writes | **FIXED (Phase 7):** `auditService.log()` is wired into projects, blog, skills, experience, services CRUD and auth login/logout. |
+| Expired refresh tokens accumulate | **FIXED (Phase 7):** Two TTL indexes on `RefreshTokenModel` — `expiresAt` with 1-day grace, `revokedAt` with 30-day sparse index. MongoDB auto-removes documents. |
+| Booking creation sends no email | **FIXED (Phase 7):** Pending email sent on creation, confirmed email on approval, cancelled email on cancellation. |
 
 ---
 
 ## Functionality
 
 ### Web App Uses Static Data Fallback
-**Limitation:** `getAllProjects()` and `getAllPosts()` in `apps/web` fall back to static data files when the backend API is unreachable. The static data is seeded at build time and may become stale.
+**Limitation:** `getAllProjects()` and `getAllPosts()` in `apps/web` fall back to static data files when the backend API is unreachable.
 
 **Impact:** Offline builds still deploy, but content shown may lag behind the live database.
 
@@ -42,39 +30,16 @@
 
 ---
 
-### No Email for Booking Confirmations
-**Limitation:** Booking creation (`POST /bookings`) does not send a confirmation email to the visitor.
+### Blog Editor Is a Plain Markdown Textarea
+**Limitation:** The admin blog form uses a plain `<textarea>` for content, with a live markdown preview panel (toggled via EN/AR buttons, Phase 8). There is no WYSIWYG editor.
 
-**Impact:** Visitors receive no email confirmation after booking a slot.
+**Impact:** Authors must write raw Markdown; no toolbar or formatting shortcuts.
 
-**Future fix:** Add `sendEmail` call in `bookingsRouter.post('/')` after successful `BookingModel.create`.
-
----
-
-### Blog Post Content Is a Placeholder
-**Limitation:** `BlogPostPage` displays a placeholder message instead of real content. The `IBlogPost.content` field exists in the type but is not rendered.
-
-**Impact:** Blog posts show excerpt only.
-
-**Future fix:** Add a markdown/MDX renderer and populate `content` from the backend.
+**Future fix:** Integrate TipTap (`@tiptap/react`, `@tiptap/starter-kit`) for a rich-text editor experience with Markdown export.
 
 ---
 
 ## Infrastructure
-
-### No Refresh Token Cleanup Job
-**Limitation:** Expired and revoked `RefreshToken` documents accumulate in MongoDB. There is a TTL index on `expiresAt` but `revokedAt` documents before expiry are not cleaned.
-
-**Future fix:** A MongoDB TTL index on `revokedAt` (e.g. 30-day grace) or a cron job to prune `{ revokedAt: { $exists: true }, revokedAt: { $lt: 30 days ago } }`.
-
----
-
-### No Audit Log Writes
-**Limitation:** The `auditRouter` and `audit.router.ts` expose audit log read endpoints, but no backend action currently writes to the audit log collection.
-
-**Future fix:** Add an `auditService.log()` call in admin CRUD operations (create/update/delete on projects, blog, etc.).
-
----
 
 ### Single-Region Deployment
 **Limitation:** No multi-region or CDN edge setup is configured beyond Cloudflare R2 for media.

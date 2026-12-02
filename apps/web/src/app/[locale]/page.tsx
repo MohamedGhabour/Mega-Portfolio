@@ -1,4 +1,3 @@
-import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { Link } from '@/lib/i18n/navigation'
@@ -20,7 +19,7 @@ export async function generateMetadata({
 }
 
 export default async function HomePage() {
-  const t = useTranslations('Home')
+  const t = await getTranslations('Home')
   const [featuredProjects, latestPosts, services] = await Promise.all([
     getFeaturedProjects(),
     getFeaturedPosts(),

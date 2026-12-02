@@ -1,5 +1,4 @@
 import { getTranslations } from 'next-intl/server'
-import { useTranslations } from 'next-intl'
 import type { Metadata } from 'next'
 import { Link } from '@/lib/i18n/navigation'
 import { Badge } from '@/components/ui/badge'
@@ -16,7 +15,7 @@ export async function generateMetadata({
 }
 
 export default async function BlogPage() {
-  const t = useTranslations('Blog')
+  const t = await getTranslations('Blog')
   const blogPosts = await getAllPosts()
 
   return (

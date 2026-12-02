@@ -1,5 +1,4 @@
 import { getTranslations } from 'next-intl/server'
-import { useTranslations } from 'next-intl'
 import type { Metadata } from 'next'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/lib/i18n/navigation'
@@ -16,9 +15,9 @@ export async function generateMetadata({
   return { title: t('title') }
 }
 
-export default function AboutPage() {
-  const t = useTranslations('About')
-  const expT = useTranslations('Experience')
+export default async function AboutPage() {
+  const t = await getTranslations('About')
+  const expT = await getTranslations('Experience')
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
