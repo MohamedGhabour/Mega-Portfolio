@@ -8,8 +8,12 @@ export const projectsRouter: ReturnType<typeof Router> = Router()
 projectsRouter.get('/', projectsController.list)
 projectsRouter.get('/:slug', projectsController.getBySlug)
 
-// Admin only
-projectsRouter.post('/', requireAuth, requireRole(['super_admin']), projectsController.create)
-projectsRouter.patch('/:slug', requireAuth, requireRole(['super_admin']), projectsController.update)
-projectsRouter.patch('/:slug/status', requireAuth, requireRole(['super_admin']), projectsController.setStatus)
-projectsRouter.delete('/:slug', requireAuth, requireRole(['super_admin']), projectsController.delete)
+// Admin
+projectsRouter.post('/', requireAuth, requireRole(['super_admin', 'editor']), projectsController.create)
+projectsRouter.put('/:id', requireAuth, requireRole(['super_admin', 'editor']), projectsController.update)
+projectsRouter.post('/:id/publish', requireAuth, requireRole(['super_admin', 'editor']), projectsController.setStatus)
+projectsRouter.post('/:id/unpublish', requireAuth, requireRole(['super_admin', 'editor']), (req, res, next) => {
+  req.body = { status: 'draft' }
+  return projectsController.setStatus(req, res, next)
+})
+projectsRouter.delete('/:id', requireAuth, requireRole(['super_admin']), projectsController.delete)

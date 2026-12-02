@@ -1,7 +1,22 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import { ExperienceModel } from './experience.model'
 import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
 import { NotFoundError } from '../../shared/errors/app-error'
+
+const localizedSchema = z.object({ en: z.string().default(''), ar: z.string().default('') })
+
+const experienceSchema = z.object({
+  company: localizedSchema,
+  role: localizedSchema,
+  description: localizedSchema.optional(),
+  technologies: z.array(z.string()).default([]),
+  startDate: z.string().regex(/^\d{4}-\d{2}$/),
+  endDate: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  companyUrl: z.string().url().optional().or(z.literal('')),
+  logoUrl: z.string().optional(),
+  order: z.number().default(0),
+})
 
 export const experienceRouter: ReturnType<typeof Router> = Router()
 
@@ -12,18 +27,20 @@ experienceRouter.get('/', async (_req, res, next) => {
   } catch (err) { next(err) }
 })
 
-experienceRouter.post('/', requireAuth, requireRole(['super_admin']), async (req, res, next) => {
+experienceRouter.post('/', requireAuth, requireRole(['super_admin', 'editor']), async (req, res, next) => {
   try {
-    const item = await ExperienceModel.create(req.body)
+    const dto = experienceSchema.parse(req.body)
+    const item = await ExperienceModel.create(dto)
     res.status(201).json({ data: item.toObject() })
   } catch (err) { next(err) }
 })
 
-experienceRouter.patch('/:id', requireAuth, requireRole(['super_admin']), async (req, res, next) => {
+experienceRouter.put('/:id', requireAuth, requireRole(['super_admin', 'editor']), async (req, res, next) => {
   try {
+    const dto = experienceSchema.partial().parse(req.body)
     const item = await ExperienceModel.findByIdAndUpdate(
-      req.params['id'],
-      { $set: req.body },
+      String(req.params['id']),
+      { $set: dto },
       { new: true, runValidators: true }
     )
     if (!item) throw new NotFoundError('Experience')
@@ -33,7 +50,7 @@ experienceRouter.patch('/:id', requireAuth, requireRole(['super_admin']), async 
 
 experienceRouter.delete('/:id', requireAuth, requireRole(['super_admin']), async (req, res, next) => {
   try {
-    const result = await ExperienceModel.deleteOne({ _id: req.params['id'] })
+    const result = await ExperienceModel.deleteOne({ _id: String(req.params['id']) })
     if (result.deletedCount === 0) throw new NotFoundError('Experience')
     res.status(204).end()
   } catch (err) { next(err) }

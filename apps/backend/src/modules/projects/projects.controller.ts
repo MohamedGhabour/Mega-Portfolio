@@ -11,7 +11,7 @@ export const projectsController = {
   async list(req: Request, res: Response, next: NextFunction) {
     try {
       const query = projectQuerySchema.parse(req.query)
-      const isAdmin = req.user?.role === 'super_admin'
+      const isAdmin = req.user?.role === 'super_admin' || req.user?.role === 'editor'
       const result = isAdmin
         ? await projectsService.list(query)
         : await projectsService.getPublished(query)
@@ -37,7 +37,7 @@ export const projectsController = {
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const dto = updateProjectSchema.parse(req.body)
-      const project = await projectsService.update(String(req.params['slug']), dto)
+      const project = await projectsService.update(String(req.params['id']), dto)
       res.json({ data: project })
     } catch (err) { next(err) }
   },
@@ -45,14 +45,14 @@ export const projectsController = {
   async setStatus(req: Request, res: Response, next: NextFunction) {
     try {
       const { status } = publishProjectSchema.parse(req.body)
-      const project = await projectsService.setStatus(String(req.params['slug']), status)
+      const project = await projectsService.setStatus(String(req.params['id']), status)
       res.json({ data: project })
     } catch (err) { next(err) }
   },
 
   async delete(req: Request, res: Response, next: NextFunction) {
     try {
-      await projectsService.delete(String(req.params['slug']))
+      await projectsService.delete(String(req.params['id']))
       res.status(204).end()
     } catch (err) { next(err) }
   },

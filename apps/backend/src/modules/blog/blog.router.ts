@@ -10,7 +10,12 @@ blogRouter.get('/slugs', blogController.getSlugs)
 blogRouter.get('/:slug', blogController.getBySlug)
 
 // Admin only
-blogRouter.post('/', requireAuth, requireRole(['super_admin']), blogController.create)
-blogRouter.patch('/:slug', requireAuth, requireRole(['super_admin']), blogController.update)
-blogRouter.patch('/:slug/status', requireAuth, requireRole(['super_admin']), blogController.setStatus)
-blogRouter.delete('/:slug', requireAuth, requireRole(['super_admin']), blogController.delete)
+blogRouter.post('/', requireAuth, requireRole(['super_admin', 'editor']), blogController.create)
+blogRouter.get('/admin/:id', requireAuth, requireRole(['super_admin', 'editor']), blogController.getById)
+blogRouter.put('/:id', requireAuth, requireRole(['super_admin', 'editor']), blogController.update)
+blogRouter.post('/:id/publish', requireAuth, requireRole(['super_admin', 'editor']), blogController.setStatus)
+blogRouter.post('/:id/unpublish', requireAuth, requireRole(['super_admin', 'editor']), (req, res, next) => {
+  req.body = { status: 'draft' }
+  return blogController.setStatus(req, res, next)
+})
+blogRouter.delete('/:id', requireAuth, requireRole(['super_admin']), blogController.delete)

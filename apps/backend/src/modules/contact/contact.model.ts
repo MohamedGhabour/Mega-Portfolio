@@ -6,22 +6,22 @@ export interface IContactInquiry extends Document {
   email: string
   subject: string
   message: string
-  serviceId?: string
-  status: 'new' | 'read' | 'replied' | 'archived'
-  ipHash: string
+  status: 'new' | 'read' | 'replied' | 'archived' | 'spam'
+  ipAddress?: string
+  adminNotes?: string
   createdAt: Date
   updatedAt: Date
 }
 
 const contactSchema = new Schema<IContactInquiry>(
   {
-    name: { type: String, required: true, trim: true },
+    name: { type: String, required: true, trim: true, maxlength: 100 },
     email: { type: String, required: true, lowercase: true, trim: true },
-    subject: { type: String, required: true, trim: true },
-    message: { type: String, required: true },
-    serviceId: { type: String },
-    status: { type: String, enum: ['new', 'read', 'replied', 'archived'], default: 'new' },
-    ipHash: { type: String, required: true },
+    subject: { type: String, required: true, trim: true, maxlength: 200 },
+    message: { type: String, required: true, maxlength: 2000 },
+    status: { type: String, enum: ['new', 'read', 'replied', 'archived', 'spam'], default: 'new' },
+    ipAddress: { type: String },
+    adminNotes: { type: String },
   },
   { timestamps: true }
 )

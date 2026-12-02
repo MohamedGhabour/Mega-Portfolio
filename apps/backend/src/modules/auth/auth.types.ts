@@ -5,13 +5,28 @@ export interface TokenPair {
 }
 
 export interface AdminLoginContext {
-  email: string
-  password: string
-  totpCode?: string
+  status: 'mfa_required'
+  tempToken: string
 }
 
 export interface MfaSetupResult {
   secret: string
-  qrCodeUrl: string
+  uri: string
+  qrCode: string
+}
+
+export interface MfaEnrollResult {
   backupCodes: string[]
+}
+
+export interface AuthUser {
+  id: string
+  email: string
+  name: string
+  role: 'super_admin' | 'editor' | 'visitor'
+}
+
+export interface VisitorAuthResult {
+  accessToken: string
+  user: AuthUser
 }

@@ -1,61 +1,138 @@
 import { Request, Response, NextFunction } from 'express'
 import { authService } from './auth.service'
-import { adminLoginSchema, refreshTokenSchema, mfaVerifySchema, changePasswordSchema } from './auth.dto'
+import {
+  adminLoginSchema,
+  adminMfaSchema,
+  changePasswordSchema,
+  passwordResetRequestSchema,
+  passwordResetConfirmSchema,
+  mfaEnrollVerifySchema,
+  googleAuthSchema,
+} from './auth.dto'
+
+const ADMIN_REFRESH_COOKIE = 'adminRefreshToken'
+const VISITOR_REFRESH_COOKIE = 'visitorRefreshToken'
+
+function setRefreshCookie(res: Response, name: string, token: string): void {
+  res.cookie(name, token, {
+    httpOnly: true,
+    secure: process.env['NODE_ENV'] === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/api/v1/auth',
+  })
+}
+
+function clearRefreshCookie(res: Response, name: string): void {
+  res.clearCookie(name, { httpOnly: true, secure: true, sameSite: 'strict', path: '/api/v1/auth' })
+}
 
 export const authController = {
-  async adminLogin(req: Request, res: Response, next: NextFunction) {
+  async adminLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const dto = adminLoginSchema.parse(req.body)
-      const result = await authService.adminLogin(dto)
+      const result = await authService.adminLoginStep1(dto)
+      res.json(result)
+    } catch (err) { next(err) }
+  },
 
-      if ('requiresMfa' in result) {
-        res.status(200).json({ data: { requiresMfa: true } })
+  async adminMfa(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const dto = adminMfaSchema.parse(req.body)
+      const result = await authService.adminLoginStep2(dto)
+      setRefreshCookie(res, ADMIN_REFRESH_COOKIE, result.refreshToken)
+      res.json({ data: { accessToken: result.accessToken, user: result.user } })
+    } catch (err) { next(err) }
+  },
+
+  async adminRefresh(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const rawToken = req.cookies[ADMIN_REFRESH_COOKIE] as string | undefined
+      if (!rawToken) {
+        res.status(401).json({ error: { code: 'MISSING_REFRESH_TOKEN', message: 'No refresh token' } })
         return
       }
-
+      const result = await authService.adminRefresh(rawToken)
       res.json({ data: result })
-    } catch (err) {
-      next(err)
-    }
+    } catch (err) { next(err) }
   },
 
-  async refresh(req: Request, res: Response, next: NextFunction) {
+  async adminLogout(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const { refreshToken } = refreshTokenSchema.parse(req.body)
-      const tokens = await authService.refreshTokens(refreshToken)
-      res.json({ data: tokens })
-    } catch (err) {
-      next(err)
-    }
+      const rawToken = req.cookies[ADMIN_REFRESH_COOKIE] as string | undefined
+      await authService.adminLogout(rawToken)
+      clearRefreshCookie(res, ADMIN_REFRESH_COOKIE)
+      res.json({ data: { message: 'Logged out' } })
+    } catch (err) { next(err) }
   },
 
-  async setupMfa(req: Request, res: Response, next: NextFunction) {
+  async mfaEnroll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const userId = req.user!.sub
-      const result = await authService.setupMfa(userId)
+      const result = await authService.mfaEnroll(userId)
       res.json({ data: result })
-    } catch (err) {
-      next(err)
-    }
+    } catch (err) { next(err) }
   },
 
-  async confirmMfa(req: Request, res: Response, next: NextFunction) {
+  async mfaVerifyEnrollment(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const { totpCode } = mfaVerifySchema.parse(req.body)
-      await authService.confirmMfa(req.user!.sub, totpCode)
-      res.json({ data: { message: 'MFA enabled successfully' } })
-    } catch (err) {
-      next(err)
-    }
+      const { code } = mfaEnrollVerifySchema.parse(req.body)
+      const result = await authService.mfaVerifyEnrollment(req.user!.sub, code)
+      res.json({ data: result })
+    } catch (err) { next(err) }
   },
 
-  async changePassword(req: Request, res: Response, next: NextFunction) {
+  async changePassword(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const dto = changePasswordSchema.parse(req.body)
       await authService.changePassword(req.user!.sub, dto)
-      res.json({ data: { message: 'Password changed successfully' } })
-    } catch (err) {
-      next(err)
-    }
+      res.json({ data: { message: 'Password updated' } })
+    } catch (err) { next(err) }
+  },
+
+  async passwordResetRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const dto = passwordResetRequestSchema.parse(req.body)
+      await authService.passwordResetRequest(dto)
+      res.json({ data: { message: 'If this email exists, a reset link was sent.' } })
+    } catch (err) { next(err) }
+  },
+
+  async passwordResetConfirm(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const dto = passwordResetConfirmSchema.parse(req.body)
+      await authService.passwordResetConfirm(dto)
+      res.json({ data: { message: 'Password updated. Please log in again.' } })
+    } catch (err) { next(err) }
+  },
+
+  async googleAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const dto = googleAuthSchema.parse(req.body)
+      const result = await authService.googleAuth(dto)
+      setRefreshCookie(res, VISITOR_REFRESH_COOKIE, result.refreshToken)
+      res.json({ data: { accessToken: result.accessToken, user: result.user } })
+    } catch (err) { next(err) }
+  },
+
+  async visitorRefresh(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const rawToken = req.cookies[VISITOR_REFRESH_COOKIE] as string | undefined
+      if (!rawToken) {
+        res.status(401).json({ error: { code: 'MISSING_REFRESH_TOKEN', message: 'No refresh token' } })
+        return
+      }
+      const result = await authService.visitorRefresh(rawToken)
+      res.json({ data: result })
+    } catch (err) { next(err) }
+  },
+
+  async visitorLogout(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const rawToken = req.cookies[VISITOR_REFRESH_COOKIE] as string | undefined
+      if (rawToken) await authService.adminLogout(rawToken)
+      clearRefreshCookie(res, VISITOR_REFRESH_COOKIE)
+      res.json({ data: { message: 'Logged out' } })
+    } catch (err) { next(err) }
   },
 }

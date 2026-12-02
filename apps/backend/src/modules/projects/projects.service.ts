@@ -6,14 +6,12 @@ import type { CreateProjectDTO, UpdateProjectDTO, ProjectQuery } from './project
 
 export const projectsService = {
   async list(query: ProjectQuery) {
-    const filter: Record<string, unknown> = {}
-    if (query.status) filter['status'] = query.status
-    if (query.category) filter['category'] = query.category
-    if (query.featured !== undefined) filter['featured'] = query.featured
+    const filter: Record<string, unknown> = { deletedAt: null }
+    if (query.status !== undefined) filter['status'] = query.status
 
     const [items, total] = await Promise.all([
       ProjectModel.find(filter)
-        .sort({ featured: -1, order: 1, createdAt: -1 })
+        .sort({ publishedAt: -1, createdAt: -1 })
         .skip(skipFromPagination(query))
         .limit(query.limit)
         .lean(),
@@ -28,7 +26,7 @@ export const projectsService = {
   },
 
   async getBySlug(slug: string) {
-    const project = await ProjectModel.findOne({ slug }).lean()
+    const project = await ProjectModel.findOne({ slug, deletedAt: null }).lean()
     if (!project) throw new NotFoundError('Project')
     return project
   },
@@ -47,14 +45,14 @@ export const projectsService = {
     return project.toObject()
   },
 
-  async update(slug: string, dto: UpdateProjectDTO) {
-    if (dto.slug && dto.slug !== slug) {
-      const conflict = await ProjectModel.exists({ slug: dto.slug })
+  async update(id: string, dto: UpdateProjectDTO) {
+    if (dto.slug) {
+      const conflict = await ProjectModel.exists({ slug: dto.slug, _id: { $ne: id } })
       if (conflict) throw new ConflictError('Slug already exists')
     }
 
-    const project = await ProjectModel.findOneAndUpdate(
-      { slug },
+    const project = await ProjectModel.findByIdAndUpdate(
+      id,
       { $set: dto },
       { new: true, runValidators: true }
     ).lean()
@@ -63,18 +61,24 @@ export const projectsService = {
     return project
   },
 
-  async setStatus(slug: string, status: 'published' | 'draft' | 'archived') {
-    const project = await ProjectModel.findOneAndUpdate(
-      { slug },
-      { $set: { status } },
+  async setStatus(id: string, status: 'published' | 'draft') {
+    const update: Record<string, unknown> = { status }
+    if (status === 'published') update['publishedAt'] = new Date()
+    const project = await ProjectModel.findByIdAndUpdate(
+      id,
+      { $set: update },
       { new: true }
     ).lean()
     if (!project) throw new NotFoundError('Project')
     return project
   },
 
-  async delete(slug: string) {
-    const result = await ProjectModel.deleteOne({ slug })
-    if (result.deletedCount === 0) throw new NotFoundError('Project')
+  async delete(id: string) {
+    const project = await ProjectModel.findByIdAndUpdate(
+      id,
+      { $set: { deletedAt: new Date() } },
+      { new: true }
+    )
+    if (!project) throw new NotFoundError('Project')
   },
 }

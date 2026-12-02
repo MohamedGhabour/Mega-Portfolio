@@ -1,6 +1,5 @@
 import { Router, Request } from 'express'
 import { z } from 'zod'
-import crypto from 'crypto'
 import { ContactModel } from './contact.model'
 import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
 import { NotFoundError } from '../../shared/errors/app-error'
@@ -12,12 +11,10 @@ const submitSchema = z.object({
   email: z.string().email(),
   subject: z.string().min(3).max(200),
   message: z.string().min(10).max(2000),
-  serviceId: z.string().optional(),
 })
 
-function hashIp(req: Request): string {
-  const ip = req.ip ?? req.socket.remoteAddress ?? 'unknown'
-  return crypto.createHash('sha256').update(ip + process.env['JWT_SECRET']).digest('hex').slice(0, 16)
+function getIp(req: Request): string {
+  return req.ip ?? req.socket.remoteAddress ?? 'unknown'
 }
 
 export const contactRouter: ReturnType<typeof Router> = Router()
@@ -25,16 +22,16 @@ export const contactRouter: ReturnType<typeof Router> = Router()
 contactRouter.post('/', rateLimiter.contact, async (req, res, next) => {
   try {
     const dto = submitSchema.parse(req.body)
-    const inquiry = await ContactModel.create({ ...dto, ipHash: hashIp(req) })
-    res.status(201).json({ data: { id: inquiry._id, message: 'Message received. I will reply within 24 hours.' } })
+    const inquiry = await ContactModel.create({ ...dto, ipAddress: getIp(req) })
+    res.status(201).json({ data: { id: inquiry._id, message: 'Inquiry submitted' } })
   } catch (err) { next(err) }
 })
 
 contactRouter.get('/', requireAuth, requireRole(['super_admin']), async (req, res, next) => {
   try {
     const { page, limit } = paginationSchema.parse(req.query)
-    const { status } = req.query as { status?: string }
-    const filter = status ? { status } : {}
+    const filter: Record<string, unknown> = {}
+    if (req.query['status']) filter['status'] = req.query['status']
     const [items, total] = await Promise.all([
       ContactModel.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       ContactModel.countDocuments(filter),
@@ -43,10 +40,29 @@ contactRouter.get('/', requireAuth, requireRole(['super_admin']), async (req, re
   } catch (err) { next(err) }
 })
 
+contactRouter.get('/:id', requireAuth, requireRole(['super_admin']), async (req, res, next) => {
+  try {
+    const item = await ContactModel.findById(String(req.params['id']))
+    if (!item) throw new NotFoundError('Inquiry')
+    // Auto-mark as read
+    if (item.status === 'new') {
+      item.status = 'read'
+      await item.save()
+    }
+    res.json({ data: item })
+  } catch (err) { next(err) }
+})
+
 contactRouter.patch('/:id/status', requireAuth, requireRole(['super_admin']), async (req, res, next) => {
   try {
-    const { status } = req.body as { status: string }
-    const item = await ContactModel.findByIdAndUpdate(req.params['id'], { $set: { status } }, { new: true })
+    const { status } = z.object({
+      status: z.enum(['new', 'read', 'replied', 'archived', 'spam']),
+    }).parse(req.body)
+    const item = await ContactModel.findByIdAndUpdate(
+      String(req.params['id']),
+      { $set: { status } },
+      { new: true }
+    )
     if (!item) throw new NotFoundError('Inquiry')
     res.json({ data: item })
   } catch (err) { next(err) }

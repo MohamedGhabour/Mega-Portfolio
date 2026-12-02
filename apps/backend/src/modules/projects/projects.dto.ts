@@ -1,38 +1,49 @@
 import { z } from 'zod'
 
 const localizedField = z.object({
-  en: z.string().min(1).max(2000),
-  ar: z.string().min(1).max(2000),
+  en: z.string().default(''),
+  ar: z.string().default(''),
 })
+
+const mediaAssetEmbedSchema = z.object({
+  id: z.string().optional(),
+  url: z.string().url(),
+  alt: z.string().default(''),
+  mimeType: z.string().optional(),
+})
+
+const seoSchema = z.object({
+  title: localizedField.optional(),
+  description: localizedField.optional(),
+}).optional()
 
 export const createProjectSchema = z.object({
   slug: z.string().min(1).max(200).regex(/^[a-z0-9-]+$/).optional(),
   title: localizedField,
   summary: localizedField,
-  description: localizedField,
-  coverImage: z.string().url().optional(),
-  images: z.array(z.string().url()).default([]),
-  tags: z.array(z.string().min(1)).default([]),
-  category: z.enum(['web', 'mobile', 'api', 'design', 'other']).default('web'),
-  year: z.number().int().min(2000).max(2100),
-  liveUrl: z.string().url().optional(),
-  githubUrl: z.string().url().optional(),
-  featured: z.boolean().default(false),
-  order: z.number().int().default(0),
+  content: localizedField.optional(),
+  technologies: z.array(z.string().min(1)).default([]),
+  liveUrl: z.string().url().optional().or(z.literal('')),
+  sourceUrl: z.string().url().optional().or(z.literal('')),
+  coverImage: mediaAssetEmbedSchema.optional(),
+  galleryImages: z.array(mediaAssetEmbedSchema).default([]),
+  startDate: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  endDate: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  status: z.enum(['draft', 'published']).default('draft'),
+  seo: seoSchema,
 })
 
 export const updateProjectSchema = createProjectSchema.partial()
 
 export const publishProjectSchema = z.object({
-  status: z.enum(['published', 'draft', 'archived']),
+  status: z.enum(['published', 'draft']),
 })
 
 export const projectQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-  status: z.enum(['draft', 'published', 'archived']).optional(),
-  category: z.enum(['web', 'mobile', 'api', 'design', 'other']).optional(),
-  featured: z.coerce.boolean().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  status: z.enum(['draft', 'published']).optional(),
+  sort: z.string().optional(),
 })
 
 export type CreateProjectDTO = z.infer<typeof createProjectSchema>

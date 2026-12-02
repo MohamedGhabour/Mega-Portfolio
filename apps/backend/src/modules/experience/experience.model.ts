@@ -5,31 +5,31 @@ export interface IExperience extends Document {
   company: { en: string; ar: string }
   role: { en: string; ar: string }
   description: { en: string; ar: string }
-  highlights: { en: string[]; ar: string[] }
+  technologies: string[]
   startDate: string
   endDate?: string
-  current: boolean
-  type: 'full-time' | 'contract' | 'freelance' | 'internship'
-  location: { en: string; ar: string }
-  remote: boolean
+  companyUrl?: string
+  logoUrl?: string
   order: number
+  createdAt: Date
+  updatedAt: Date
 }
+
+const localizedSchema = new Schema(
+  { en: { type: String, default: '' }, ar: { type: String, default: '' } },
+  { _id: false }
+)
 
 const experienceSchema = new Schema<IExperience>(
   {
-    company: { en: { type: String, required: true }, ar: { type: String, required: true } },
-    role: { en: { type: String, required: true }, ar: { type: String, required: true } },
-    description: { en: { type: String, required: true }, ar: { type: String, required: true } },
-    highlights: {
-      en: { type: [String], default: [] },
-      ar: { type: [String], default: [] },
-    },
+    company: { type: localizedSchema, required: true },
+    role: { type: localizedSchema, required: true },
+    description: { type: localizedSchema, default: { en: '', ar: '' } },
+    technologies: { type: [String], default: [] },
     startDate: { type: String, required: true },
     endDate: { type: String },
-    current: { type: Boolean, default: false },
-    type: { type: String, enum: ['full-time', 'contract', 'freelance', 'internship'], required: true },
-    location: { en: { type: String, required: true }, ar: { type: String, required: true } },
-    remote: { type: Boolean, default: false },
+    companyUrl: { type: String },
+    logoUrl: { type: String },
     order: { type: Number, default: 0 },
   },
   { timestamps: true }

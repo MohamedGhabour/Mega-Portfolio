@@ -1,0 +1,42 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../lib/api'
+import type { IExperience, PaginatedResponse } from '@mega/types'
+
+export default function ExperiencePage() {
+  const qc = useQueryClient()
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['experience'],
+    queryFn: () => api.get<PaginatedResponse<IExperience>>('/experience?limit=50').then((r) => r.data),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/experience/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['experience'] }),
+  })
+
+  if (isLoading) return <div style={{ color: '#94a3b8' }}>Loading…</div>
+
+  return (
+    <div>
+      <h1 style={{ fontSize: '1.5rem', marginBottom: '1.5rem' }}>Experience</h1>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {data?.data.map((e) => (
+          <div key={e.id} style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <div style={{ fontWeight: 600, color: '#f1f5f9' }}>{e.role.en} at {e.company}</div>
+              <div style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '0.25rem' }}>
+                {e.startDate} – {e.endDate ?? 'Present'}
+              </div>
+              <div style={{ color: '#64748b', fontSize: '0.8rem', marginTop: '0.5rem' }}>{e.technologies?.slice(0, 5).join(', ')}</div>
+            </div>
+            <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(e.id) }} style={{ background: 'none', border: '1px solid #7f1d1d', color: '#fca5a5', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', cursor: 'pointer', fontSize: '0.75rem' }}>
+              Delete
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -5,7 +5,7 @@ import { UnauthorizedError, ForbiddenError } from '../errors/app-error'
 
 export interface JwtPayload {
   sub: string
-  role: 'visitor' | 'super_admin'
+  role: 'visitor' | 'super_admin' | 'editor'
   iat: number
   exp: number
 }

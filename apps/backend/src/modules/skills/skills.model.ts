@@ -1,31 +1,34 @@
 import mongoose, { Schema, Document } from 'mongoose'
 
-export interface ISkillCategory extends Document {
+export interface ISkill extends Document {
   _id: mongoose.Types.ObjectId
-  id: string
-  label: { en: string; ar: string }
-  skills: Array<{
-    name: string
-    level: number
-    category: string
-  }>
+  name: { en: string; ar: string }
+  category: { en: string; ar: string }
+  proficiency: 1 | 2 | 3 | 4 | 5
+  iconUrl?: string
+  yearsOfExperience?: number
   order: number
+  createdAt: Date
+  updatedAt: Date
 }
 
-const skillCategorySchema = new Schema<ISkillCategory>(
+const localizedSchema = new Schema(
+  { en: { type: String, default: '' }, ar: { type: String, default: '' } },
+  { _id: false }
+)
+
+const skillSchema = new Schema<ISkill>(
   {
-    id: { type: String, required: true, unique: true },
-    label: { en: { type: String, required: true }, ar: { type: String, required: true } },
-    skills: [
-      {
-        name: { type: String, required: true },
-        level: { type: Number, min: 0, max: 100, required: true },
-        category: { type: String, required: true },
-      },
-    ],
+    name: { type: localizedSchema, required: true },
+    category: { type: localizedSchema, required: true },
+    proficiency: { type: Number, enum: [1, 2, 3, 4, 5], required: true, default: 3 },
+    iconUrl: { type: String },
+    yearsOfExperience: { type: Number },
     order: { type: Number, default: 0 },
   },
   { timestamps: true }
 )
 
-export const SkillCategoryModel = mongoose.model<ISkillCategory>('SkillCategory', skillCategorySchema)
+skillSchema.index({ order: 1 })
+
+export const SkillModel = mongoose.model<ISkill>('Skill', skillSchema)

@@ -24,6 +24,11 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().default(''),
   EMAIL_FROM: z.string().default('hello@mohamed-ghabour.info'),
 
+  GOOGLE_CLIENT_ID: z.string().default(''),
+
+  FRONTEND_URL: z.string().default('http://localhost:3000'),
+  ADMIN_URL: z.string().default('http://localhost:3001'),
+
   GITHUB_USERNAME: z.string().default('MohamedGhabour'),
   GITHUB_TOKEN: z.string().default(''),
 })

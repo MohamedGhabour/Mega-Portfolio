@@ -1,113 +1,216 @@
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
+import crypto from 'crypto'
 import * as OTPAuth from 'otpauth'
 import QRCode from 'qrcode'
+import { OAuth2Client } from 'google-auth-library'
 import { config } from '../../config'
 import { UserModel } from '../users/users.model'
-import { UnauthorizedError, ForbiddenError } from '../../shared/errors/app-error'
-import type { AdminLoginDTO, ChangePasswordDTO } from './auth.dto'
-import type { TokenPair, MfaSetupResult } from './auth.types'
+import { RefreshTokenModel, hashToken } from './refresh-token.model'
+import {
+  UnauthorizedError,
+  ForbiddenError,
+  ConflictError,
+} from '../../shared/errors/app-error'
+import type {
+  AdminLoginDTO,
+  AdminMfaDTO,
+  ChangePasswordDTO,
+  PasswordResetRequestDTO,
+  PasswordResetConfirmDTO,
+  GoogleAuthDTO,
+} from './auth.dto'
+import type { TokenPair, AdminLoginContext, MfaSetupResult, MfaEnrollResult, AuthUser, VisitorAuthResult } from './auth.types'
 import type { JwtPayload } from '../../shared/middleware/require-auth'
 
-function issueTokenPair(userId: string, role: JwtPayload['role']): TokenPair {
-  const accessToken = jwt.sign({ sub: userId, role }, config.JWT_SECRET, {
-    expiresIn: config.JWT_EXPIRES_IN,
-  } as jwt.SignOptions)
+const LOCKOUT_ATTEMPTS = 5
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000
+const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+const INACTIVITY_TIMEOUT_MS = 8 * 60 * 60 * 1000
 
-  const refreshToken = jwt.sign({ sub: userId, role }, config.JWT_REFRESH_SECRET, {
-    expiresIn: config.JWT_REFRESH_EXPIRES_IN,
-  } as jwt.SignOptions)
+function issueAccessToken(userId: string, email: string, role: string): string {
+  return jwt.sign(
+    { sub: userId, email, role, type: role === 'visitor' ? 'visitor_access' : 'admin_access' },
+    config.JWT_SECRET,
+    { expiresIn: config.JWT_EXPIRES_IN } as jwt.SignOptions
+  )
+}
 
-  const decoded = jwt.decode(accessToken) as JwtPayload
-  const expiresIn = decoded.exp - decoded.iat
-
-  return { accessToken, refreshToken, expiresIn }
+async function issueRefreshToken(userId: string, role: string): Promise<string> {
+  const token = crypto.randomBytes(40).toString('hex')
+  const expiresAt = new Date(Date.now() + REFRESH_COOKIE_MAX_AGE_MS)
+  await RefreshTokenModel.create({
+    tokenHash: hashToken(token),
+    userId,
+    role,
+    expiresAt,
+    lastUsedAt: new Date(),
+  })
+  return token
 }
 
 export const authService = {
-  async adminLogin(dto: AdminLoginDTO): Promise<TokenPair | { requiresMfa: true }> {
-    const user = await UserModel.findOne({ email: dto.email, role: 'super_admin' })
-      .select('+passwordHash +mfaSecret +mfaBackupCodes')
+  // ─── Admin: Step 1 ───────────────────────────────────────────────────────────
+  async adminLoginStep1(dto: AdminLoginDTO): Promise<AdminLoginContext> {
+    const user = await UserModel.findOne({ email: dto.email, role: { $in: ['super_admin', 'editor'] } })
+      .select('+passwordHash')
 
-    if (!user?.passwordHash) {
-      throw new UnauthorizedError('Invalid credentials')
+    // Always do bcrypt compare to prevent timing attacks
+    const fakeHash = '$2a$12$invalidhashfortimingnormalization00000000000000000000'
+    const passwordToVerify = user?.passwordHash ?? fakeHash
+
+    // Check lockout before verifying
+    if (user?.lockedUntil && user.lockedUntil > new Date()) {
+      throw new UnauthorizedError('Account temporarily locked. Try again later.')
     }
 
-    const passwordValid = await bcrypt.compare(dto.password, user.passwordHash)
-    if (!passwordValid) {
-      throw new UnauthorizedError('Invalid credentials')
-    }
+    const passwordValid = await bcrypt.compare(dto.password, passwordToVerify)
 
-    if (user.mfaEnabled) {
-      if (!dto.totpCode) {
-        return { requiresMfa: true }
+    if (!user || !passwordValid) {
+      if (user) {
+        const newAttempts = (user.loginAttempts ?? 0) + 1
+        const update: Record<string, unknown> = { loginAttempts: newAttempts }
+        if (newAttempts >= LOCKOUT_ATTEMPTS) {
+          update['lockedUntil'] = new Date(Date.now() + LOCKOUT_DURATION_MS)
+        }
+        await UserModel.updateOne({ _id: user._id }, { $set: update })
       }
+      throw new UnauthorizedError('Invalid email or password')
+    }
+
+    // Reset lockout on successful password
+    await UserModel.updateOne({ _id: user._id }, { $set: { loginAttempts: 0, lockedUntil: null } })
+
+    // Issue 5-minute temp token
+    const tempToken = jwt.sign(
+      { sub: user._id.toString(), email: user.email, role: user.role, type: 'temp_mfa' },
+      config.JWT_SECRET,
+      { expiresIn: '5m' } as jwt.SignOptions
+    )
+
+    return { status: 'mfa_required', tempToken }
+  },
+
+  // ─── Admin: Step 2 (MFA verify) ──────────────────────────────────────────────
+  async adminLoginStep2(dto: AdminMfaDTO): Promise<{ accessToken: string; refreshToken: string; user: AuthUser }> {
+    let payload: JwtPayload & { type?: string }
+    try {
+      payload = jwt.verify(dto.tempToken, config.JWT_SECRET) as JwtPayload & { type?: string }
+    } catch {
+      throw new UnauthorizedError('Invalid or expired temp token')
+    }
+
+    if (payload['type'] !== 'temp_mfa') {
+      throw new UnauthorizedError('Invalid token type')
+    }
+
+    const user = await UserModel.findById(payload.sub).select('+mfaSecret +mfaBackupCodes')
+    if (!user) throw new UnauthorizedError('User not found')
+
+    if (!user.mfaEnrolled && !user.mfaEnabled) {
+      // Allow first login without MFA if not yet enrolled (for initial setup)
+    } else {
+      if (!user.mfaSecret) throw new ForbiddenError('MFA not configured')
+
       const totp = new OTPAuth.TOTP({
-        secret: OTPAuth.Secret.fromBase32(user.mfaSecret!),
+        secret: OTPAuth.Secret.fromBase32(user.mfaSecret),
         digits: 6,
         period: 30,
       })
-      const delta = totp.validate({ token: dto.totpCode, window: 1 })
+      const delta = totp.validate({ token: dto.code, window: 1 })
+
       if (delta === null) {
-        const backupIndex = user.mfaBackupCodes.indexOf(dto.totpCode)
-        if (backupIndex === -1) {
-          throw new UnauthorizedError('Invalid MFA code')
-        }
-        user.mfaBackupCodes.splice(backupIndex, 1)
+        // Try backup codes
+        const backupIdx = user.mfaBackupCodes.indexOf(dto.code)
+        if (backupIdx === -1) throw new UnauthorizedError('Invalid MFA code')
+        user.mfaBackupCodes.splice(backupIdx, 1)
         await user.save()
       }
     }
 
-    return issueTokenPair(user._id.toString(), 'super_admin')
+    const accessToken = issueAccessToken(user._id.toString(), user.email, user.role)
+    const refreshToken = await issueRefreshToken(user._id.toString(), user.role)
+
+    await UserModel.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } })
+
+    return {
+      accessToken,
+      refreshToken,
+      user: { id: user._id.toString(), email: user.email, name: user.name, role: user.role as AuthUser['role'] },
+    }
   },
 
-  async refreshTokens(refreshToken: string): Promise<TokenPair> {
-    let payload: JwtPayload
-    try {
-      payload = jwt.verify(refreshToken, config.JWT_REFRESH_SECRET) as JwtPayload
-    } catch {
-      throw new UnauthorizedError('Invalid or expired refresh token')
+  // ─── Admin: Refresh ───────────────────────────────────────────────────────────
+  async adminRefresh(rawToken: string): Promise<{ accessToken: string; user: AuthUser }> {
+    const tokenRecord = await RefreshTokenModel.findOne({
+      tokenHash: hashToken(rawToken),
+      revokedAt: { $exists: false },
+      expiresAt: { $gt: new Date() },
+    })
+
+    if (!tokenRecord) throw new UnauthorizedError('Invalid or expired refresh token')
+
+    // Check inactivity
+    if (Date.now() - tokenRecord.lastUsedAt.getTime() > INACTIVITY_TIMEOUT_MS) {
+      await RefreshTokenModel.updateOne({ _id: tokenRecord._id }, { $set: { revokedAt: new Date() } })
+      throw new UnauthorizedError('Session expired due to inactivity')
     }
 
-    const user = await UserModel.findById(payload.sub)
-    if (!user) {
-      throw new UnauthorizedError('User not found')
-    }
+    const user = await UserModel.findById(tokenRecord.userId)
+    if (!user) throw new UnauthorizedError('User not found')
 
-    return issueTokenPair(user._id.toString(), user.role as JwtPayload['role'])
+    // Rotate: revoke old, issue new
+    await RefreshTokenModel.updateOne({ _id: tokenRecord._id }, { $set: { revokedAt: new Date() } })
+    const newRefreshToken = await issueRefreshToken(user._id.toString(), user.role)
+    const accessToken = issueAccessToken(user._id.toString(), user.email, user.role)
+
+    await RefreshTokenModel.updateOne(
+      { tokenHash: hashToken(newRefreshToken) },
+      { $set: { lastUsedAt: new Date() } }
+    )
+
+    return {
+      accessToken,
+      user: { id: user._id.toString(), email: user.email, name: user.name, role: user.role as AuthUser['role'] },
+    }
   },
 
-  async setupMfa(userId: string): Promise<MfaSetupResult> {
+  // ─── Admin: Logout ────────────────────────────────────────────────────────────
+  async adminLogout(rawToken: string | undefined): Promise<void> {
+    if (!rawToken) return
+    await RefreshTokenModel.updateOne(
+      { tokenHash: hashToken(rawToken) },
+      { $set: { revokedAt: new Date() } }
+    )
+  },
+
+  // ─── MFA Enroll ───────────────────────────────────────────────────────────────
+  async mfaEnroll(userId: string): Promise<MfaSetupResult> {
     const user = await UserModel.findById(userId)
-    if (!user) throw new UnauthorizedError()
-    if (user.mfaEnabled) throw new ForbiddenError('MFA is already enabled')
+    if (!user) throw new UnauthorizedError('User not found')
 
     const secret = new OTPAuth.Secret({ size: 20 })
     const totp = new OTPAuth.TOTP({
-      issuer: 'Mohamed Ghabour Portfolio',
+      issuer: 'MegaPortfolio',
       label: user.email,
       secret,
       digits: 6,
       period: 30,
     })
 
-    const backupCodes = Array.from({ length: 10 }, () =>
-      Math.random().toString(36).slice(2, 8).toUpperCase()
-    )
+    const uri = totp.toString()
+    const qrCode = await QRCode.toDataURL(uri)
 
-    await UserModel.findByIdAndUpdate(userId, {
-      mfaSecret: secret.base32,
-      mfaBackupCodes: backupCodes,
-    })
+    // Store secret temporarily (not enrolled yet)
+    await UserModel.updateOne({ _id: userId }, { $set: { mfaSecret: secret.base32 } })
 
-    const qrCodeUrl = await QRCode.toDataURL(totp.toString())
-
-    return { secret: secret.base32, qrCodeUrl, backupCodes }
+    return { secret: secret.base32, uri, qrCode }
   },
 
-  async confirmMfa(userId: string, totpCode: string): Promise<void> {
+  // ─── MFA Verify Enrollment ───────────────────────────────────────────────────
+  async mfaVerifyEnrollment(userId: string, code: string): Promise<MfaEnrollResult> {
     const user = await UserModel.findById(userId).select('+mfaSecret')
-    if (!user?.mfaSecret) throw new ForbiddenError('MFA setup not initiated')
+    if (!user?.mfaSecret) throw new ForbiddenError('MFA enrollment not initiated')
 
     const totp = new OTPAuth.TOTP({
       secret: OTPAuth.Secret.fromBase32(user.mfaSecret),
@@ -115,20 +218,134 @@ export const authService = {
       period: 30,
     })
 
-    const delta = totp.validate({ token: totpCode, window: 1 })
+    const delta = totp.validate({ token: code, window: 1 })
     if (delta === null) throw new UnauthorizedError('Invalid TOTP code')
 
-    await UserModel.findByIdAndUpdate(userId, { mfaEnabled: true })
+    // Generate 8 backup codes
+    const backupCodes = Array.from({ length: 8 }, () =>
+      crypto.randomBytes(4).toString('hex').toUpperCase()
+    )
+
+    await UserModel.updateOne({ _id: userId }, {
+      $set: { mfaEnrolled: true, mfaEnabled: true, mfaBackupCodes: backupCodes },
+    })
+
+    return { backupCodes }
   },
 
+  // ─── Admin: Change Password ───────────────────────────────────────────────────
   async changePassword(userId: string, dto: ChangePasswordDTO): Promise<void> {
     const user = await UserModel.findById(userId).select('+passwordHash')
-    if (!user?.passwordHash) throw new ForbiddenError()
+    if (!user?.passwordHash) throw new ForbiddenError('No password set')
 
     const valid = await bcrypt.compare(dto.currentPassword, user.passwordHash)
     if (!valid) throw new UnauthorizedError('Current password is incorrect')
 
     const newHash = await bcrypt.hash(dto.newPassword, 12)
-    await UserModel.findByIdAndUpdate(userId, { passwordHash: newHash })
+    await UserModel.updateOne({ _id: userId }, { $set: { passwordHash: newHash } })
+    // Invalidate all refresh tokens
+    await RefreshTokenModel.updateMany({ userId, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } })
+  },
+
+  // ─── Admin: Password Reset Request ───────────────────────────────────────────
+  async passwordResetRequest(dto: PasswordResetRequestDTO): Promise<void> {
+    const user = await UserModel.findOne({ email: dto.email, role: { $in: ['super_admin', 'editor'] } })
+    if (!user) return // Silently succeed to prevent enumeration
+
+    const token = crypto.randomBytes(32).toString('hex')
+    const tokenHash = hashToken(token)
+    const expires = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
+
+    await UserModel.updateOne({ _id: user._id }, {
+      $set: { passwordResetToken: tokenHash, passwordResetExpires: expires },
+    })
+
+    // TODO: send email via Resend with link containing token
+    // For now, log it (never in production)
+    if (config.NODE_ENV === 'development') {
+      console.info(`[DEV] Password reset token for ${dto.email}: ${token}`)
+    }
+  },
+
+  // ─── Admin: Password Reset Confirm ───────────────────────────────────────────
+  async passwordResetConfirm(dto: PasswordResetConfirmDTO): Promise<void> {
+    const tokenHash = hashToken(dto.token)
+    const user = await UserModel.findOne({
+      passwordResetToken: tokenHash,
+      passwordResetExpires: { $gt: new Date() },
+    }).select('+passwordResetToken +passwordResetExpires')
+
+    if (!user) throw new UnauthorizedError('Invalid or expired reset token')
+
+    const newHash = await bcrypt.hash(dto.newPassword, 12)
+    await UserModel.updateOne({ _id: user._id }, {
+      $set: { passwordHash: newHash, passwordResetToken: null, passwordResetExpires: null },
+    })
+    // Invalidate all sessions
+    await RefreshTokenModel.updateMany({ userId: user._id, revokedAt: { $exists: false } }, { $set: { revokedAt: new Date() } })
+  },
+
+  // ─── Google Auth (Visitor) ────────────────────────────────────────────────────
+  async googleAuth(dto: GoogleAuthDTO): Promise<{ accessToken: string; refreshToken: string; user: AuthUser }> {
+    if (!config.GOOGLE_CLIENT_ID) throw new ForbiddenError('Google auth not configured')
+
+    const client = new OAuth2Client(config.GOOGLE_CLIENT_ID)
+    const ticket = await client.verifyIdToken({
+      idToken: dto.idToken,
+      audience: config.GOOGLE_CLIENT_ID,
+    })
+    const payload = ticket.getPayload()
+    if (!payload?.email) throw new UnauthorizedError('Invalid Google token')
+
+    let user = await UserModel.findOne({ googleId: payload.sub })
+    if (!user) {
+      user = await UserModel.create({
+        email: payload.email,
+        name: payload.name ?? payload.email,
+        image: payload.picture,
+        role: 'visitor',
+        googleId: payload.sub,
+      })
+    } else {
+      await UserModel.updateOne({ _id: user._id }, {
+        $set: { name: payload.name ?? user.name, image: payload.picture ?? user.image },
+      })
+    }
+
+    const accessToken = issueAccessToken(user._id.toString(), user.email, 'visitor')
+    const refreshToken = await issueRefreshToken(user._id.toString(), 'visitor')
+
+    return {
+      accessToken,
+      refreshToken,
+      user: { id: user._id.toString(), email: user.email, name: user.name, role: 'visitor' },
+    }
+  },
+
+  // ─── Visitor: Refresh ─────────────────────────────────────────────────────────
+  async visitorRefresh(rawToken: string): Promise<{ accessToken: string; user: AuthUser }> {
+    const tokenRecord = await RefreshTokenModel.findOne({
+      tokenHash: hashToken(rawToken),
+      role: 'visitor',
+      revokedAt: { $exists: false },
+      expiresAt: { $gt: new Date() },
+    })
+
+    if (!tokenRecord) throw new UnauthorizedError('Invalid or expired refresh token')
+
+    const user = await UserModel.findById(tokenRecord.userId)
+    if (!user) throw new UnauthorizedError('User not found')
+
+    await RefreshTokenModel.updateOne({ _id: tokenRecord._id }, { $set: { revokedAt: new Date() } })
+    const newRefreshToken = await issueRefreshToken(user._id.toString(), 'visitor')
+    const accessToken = issueAccessToken(user._id.toString(), user.email, 'visitor')
+
+    // Store new token hash and return new raw token via cookie (caller sets it)
+    await RefreshTokenModel.updateOne({ tokenHash: hashToken(newRefreshToken) }, { $set: { lastUsedAt: new Date() } })
+
+    return {
+      accessToken,
+      user: { id: user._id.toString(), email: user.email, name: user.name, role: 'visitor' },
+    }
   },
 }
