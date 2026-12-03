@@ -24,7 +24,7 @@ Variables were located by searching all three apps for:
 |----------|----------|--------|--------|---------|----------------------|-------|
 | `NODE_ENV` | No | No | Runtime | `development` | `config.ts` schema; `auth.controller.ts:20,30` | Controls cookie `secure` flag and logging format |
 | `PORT` | No | No | Runtime | `4000` | `config.ts` schema | HTTP listen port; Railway usually overrides this |
-| `MONGODB_URI` | **Yes** | **Yes** | Runtime | — | `config.ts` schema | Full Atlas connection string including credentials and DB name |
+| `MONGO_URL` | **Yes** | **Yes** | Runtime | — | `config.ts` schema | Full Atlas connection string including credentials and DB name |
 | `JWT_SECRET` | **Yes** | **Yes** | Runtime | — | `config.ts` schema; `auth.service.ts:35,38,89,101` | Signs access tokens (15m) and step-1 temp tokens (5m). Min 32 chars. |
 | `JWT_EXPIRES_IN` | No | No | Runtime | `15m` | `config.ts` schema; `auth.service.ts:38` | Access token lifetime |
 | `JWT_REFRESH_EXPIRES_IN` | No | No | Runtime | `7d` | `config.ts` schema; `auth.service.ts` (`parseDurationMs`) | Refresh token lifetime. Read by `issueRefreshToken()` to compute `expiresAt`. Accepts format: `<number><s\|m\|h\|d>` (e.g., `7d`, `12h`). |
@@ -49,7 +49,7 @@ These are only needed when running `pnpm --filter=backend seed:admin`. They are 
 
 | Variable | Required for seed | Source-code location | Notes |
 |----------|------------------|----------------------|-------|
-| `MONGODB_URI` | **Yes** | `seed-admin.ts:22` | Same as server `MONGODB_URI` |
+| `MONGO_URL` | **Yes** | `seed-admin.ts:22` | Same as server `MONGO_URL` |
 | `ADMIN_EMAIL` | **Yes** | `seed-admin.ts:23` | Email address for the super_admin account |
 | `ADMIN_PASSWORD` | **Yes** | `seed-admin.ts:24` | Min 12 characters |
 | `ADMIN_NAME` | No | `seed-admin.ts:25` | Display name; defaults to `'Administrator'` |
@@ -131,7 +131,7 @@ The admin SPA calls all API endpoints via the **relative path** `/api/v1` (set i
 Copy `apps/backend/.env.example` to `apps/backend/.env.local` and fill in values.
 
 For local development, only these are required to start the server:
-- `MONGODB_URI` (can use a local MongoDB instance)
+- `MONGO_URL` (can use a local MongoDB instance)
 - `JWT_SECRET` (any 32+ char string)
 - `JWT_REFRESH_SECRET` (any 32+ char string, different from JWT_SECRET)
 - `MFA_ENCRYPTION_KEY` (any 32+ char string)
@@ -161,7 +161,7 @@ Otherwise no configuration is needed — the default proxy target is `http://loc
 
 | Service | Variables | Apps that use it |
 |---------|-----------|-----------------|
-| MongoDB Atlas | `MONGODB_URI` | Backend (server + seed script) |
+| MongoDB Atlas | `MONGO_URL` | Backend (server + seed script) |
 | Cloudflare R2 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | Backend |
 | Resend | `RESEND_API_KEY`, `EMAIL_FROM` | Backend |
 | Google OAuth | `GOOGLE_CLIENT_ID` (backend), `AUTH_GOOGLE_ID` + `AUTH_GOOGLE_SECRET` (web) | Backend (visitor token verification), Web (NextAuth provider) |

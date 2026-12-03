@@ -59,7 +59,7 @@ Each item must be checked before the application handles real traffic.
 
 - [ ] **Secrets are ≥ 32 characters** — The Zod schema enforces minimum length at startup, but verify that the generated values in Railway are 64-character hex strings (not shorter).
 
-- [ ] **Railway variables marked as Secret** — In Railway dashboard → Variables, sensitive values (`MONGODB_URI`, `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY`) should be marked as Secret (masked in logs).
+- [ ] **Railway variables marked as Secret** — In Railway dashboard → Variables, sensitive values (`MONGO_URL`, `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY`) should be marked as Secret (masked in logs).
 
 ---
 

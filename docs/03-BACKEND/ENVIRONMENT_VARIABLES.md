@@ -17,9 +17,9 @@ LOG_LEVEL=debug               # debug | info | warn | error
 # ============================================================
 # Database
 # ============================================================
-MONGODB_URI=mongodb://localhost:27017/megaportfolio
+MONGO_URL=mongodb://localhost:27017/megaportfolio
 # Production (Atlas):
-# MONGODB_URI=mongodb+srv://<user>:<password>@cluster.mongodb.net/megaportfolio?retryWrites=true&w=majority
+# MONGO_URL=mongodb+srv://<user>:<password>@cluster.mongodb.net/megaportfolio?retryWrites=true&w=majority
 
 # ============================================================
 # JWT
@@ -98,7 +98,7 @@ Before deploying to production, verify these variables are set and correct:
 | Variable | Required | Notes |
 |----------|---------|-------|
 | `NODE_ENV` | Yes | Must be `production` |
-| `MONGODB_URI` | Yes | Atlas URI with credentials |
+| `MONGO_URL` | Yes | Atlas URI with credentials |
 | `JWT_SECRET` | Yes | Rotate if ever exposed |
 | `GOOGLE_CLIENT_ID` | Yes | Match Authorized Origins in Google Console |
 | `MFA_ENCRYPTION_KEY` | Yes | Changing this invalidates all TOTP enrollments |

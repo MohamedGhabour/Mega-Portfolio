@@ -20,7 +20,7 @@ Follow sections in order. Each section lists prerequisites that must be complete
 
 1. Create database user `mega-portfolio-app` with `readWrite` on `mega-portfolio` database
 2. Add IP allowlist: `0.0.0.0/0` (Railway uses dynamic IPs)
-3. Copy the connection string — this is `MONGODB_URI`
+3. Copy the connection string — this is `MONGO_URL`
 
 **Verify:** Connection string starts with `mongodb+srv://` and includes the database name `mega-portfolio` in the path.
 
@@ -78,7 +78,7 @@ In Railway service → Variables, add all variables from the **Backend** section
 
 ```
 NODE_ENV=production
-MONGODB_URI=<atlas connection string>
+MONGO_URL=<atlas connection string>
 JWT_SECRET=<64-char hex>
 JWT_REFRESH_SECRET=<64-char hex, different value>
 MFA_ENCRYPTION_KEY=<64-char hex>
@@ -115,7 +115,7 @@ Expected response:
 {"status":"ok","database":"connected","uptime":42}
 ```
 
-If `database` is `"disconnected"`, check `MONGODB_URI` and MongoDB network allowlist.
+If `database` is `"disconnected"`, check `MONGO_URL` and MongoDB network allowlist.
 
 ---
 
@@ -308,7 +308,7 @@ No manual steps are required for subsequent deployments.
 
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
-| `/health` returns 503 | MongoDB not reachable | Check `MONGODB_URI` and Atlas network allowlist |
+| `/health` returns 503 | MongoDB not reachable | Check `MONGO_URL` and Atlas network allowlist |
 | Admin login fails with 401 | Backend not receiving cookies | Verify `vercel.json` proxy routes; check `CORS_ORIGINS` includes admin domain |
 | Admin login fails with TOTP error | Wrong TOTP code | Ensure device clock is synced (NTP); TOTP is time-sensitive |
 | Web app shows no data | `NEXT_PUBLIC_API_URL` wrong | Update env var in Vercel and redeploy |

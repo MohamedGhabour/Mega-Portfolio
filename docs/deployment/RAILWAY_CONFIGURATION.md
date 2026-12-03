@@ -81,7 +81,7 @@ Set all of these in the Railway service's **Variables** tab:
 
 ```
 NODE_ENV=production
-MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/mega-portfolio?retryWrites=true&w=majority
+MONGO_URL=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/mega-portfolio?retryWrites=true&w=majority
 JWT_SECRET=<64-char hex — openssl rand -hex 32>
 JWT_EXPIRES_IN=15m
 JWT_REFRESH_SECRET=<64-char hex — openssl rand -hex 32, different from JWT_SECRET>

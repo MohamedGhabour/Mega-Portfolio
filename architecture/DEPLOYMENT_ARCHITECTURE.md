@@ -66,7 +66,7 @@ MongoDB runs as a Railway service in the same project as the backend. The backen
 
 ```
 # Backend environment variable on Railway
-MONGODB_URI=mongodb://mongo.railway.internal:27017/mega-portfolio
+MONGO_URL=mongodb://mongo.railway.internal:27017/mega-portfolio
 ```
 
 Railway private URLs (`*.railway.internal`) are only reachable within the same Railway project. MongoDB is **never** exposed to the public internet — no public TCP port is enabled on the MongoDB service.

@@ -116,7 +116,7 @@ restartPolicyMaxRetries = 3
 |----------|-------------|
 | `NODE_ENV` | `production` |
 | `PORT` | `4000` |
-| `MONGODB_URI` | `mongodb://mongo.railway.internal:27017/mega-portfolio` |
+| `MONGO_URL` | `mongodb://mongo.railway.internal:27017/mega-portfolio` |
 | `JWT_SECRET` | 64-byte random secret |
 | `JWT_REFRESH_SECRET` | 64-byte random secret |
 | `MFA_ENCRYPTION_KEY` | 32-byte key for TOTP secret encryption |
@@ -142,7 +142,7 @@ restartPolicyMaxRetries = 3
 **Private networking:** The backend connects to MongoDB via Railway's internal DNS:
 
 ```
-MONGODB_URI=mongodb://mongo.railway.internal:27017/mega-portfolio
+MONGO_URL=mongodb://mongo.railway.internal:27017/mega-portfolio
 ```
 
 This URL resolves only within the Railway private network. MongoDB is never reachable from the public internet.

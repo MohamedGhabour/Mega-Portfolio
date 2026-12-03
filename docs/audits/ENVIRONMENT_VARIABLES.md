@@ -6,7 +6,7 @@
 |----------|----------|---------|-------------|
 | `NODE_ENV` | No | `development` | `development` / `production` / `test` |
 | `PORT` | No | `4000` | HTTP listen port |
-| `MONGODB_URI` | **Yes** | — | MongoDB connection string |
+| `MONGO_URL` | **Yes** | — | MongoDB connection string |
 | `JWT_SECRET` | **Yes** | — | ≥32 chars; signs access tokens |
 | `JWT_EXPIRES_IN` | No | `15m` | Access token TTL (e.g. `15m`, `1h`) |
 | `JWT_REFRESH_SECRET` | **Yes** | — | ≥32 chars; unused currently (refresh tokens stored in DB) |
@@ -46,7 +46,7 @@
 - [ ] Generate a unique `JWT_REFRESH_SECRET`: same method
 - [ ] Generate a unique `MFA_ENCRYPTION_KEY`: same method
 - [ ] Set `NODE_ENV=production`
-- [ ] Set `MONGODB_URI` to your Atlas connection string
+- [ ] Set `MONGO_URL` to your Atlas connection string
 - [ ] Set `CORS_ORIGINS` to production domains only
 - [ ] Set `R2_*` variables for media uploads
 - [ ] Set `RESEND_API_KEY` for outbound email

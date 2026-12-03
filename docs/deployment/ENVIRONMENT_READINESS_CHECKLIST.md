@@ -18,7 +18,7 @@ Statuses:
 |----------|--------|--------|--------|
 | `NODE_ENV` | CODE VERIFIED | Set to `production` manually | [ ] |
 | `PORT` | OPTIONAL | Railway sets this automatically | [x] auto |
-| `MONGODB_URI` | EXTERNAL VALUE REQUIRED | MongoDB Atlas → Connect → Drivers | [ ] |
+| `MONGO_URL` | EXTERNAL VALUE REQUIRED | MongoDB Atlas → Connect → Drivers | [ ] |
 | `JWT_SECRET` | NEEDS USER ACTION | Generate: `openssl rand -hex 32` | [ ] |
 | `JWT_EXPIRES_IN` | OPTIONAL | Default `15m` is appropriate | [x] default |
 | `JWT_REFRESH_EXPIRES_IN` | OPTIONAL | Default `7d`. Read by `issueRefreshToken()` to set `expiresAt`. | [x] default |
@@ -41,7 +41,7 @@ Statuses:
 
 | Variable | Status | Source | Ready? |
 |----------|--------|--------|--------|
-| `MONGODB_URI` | EXTERNAL VALUE REQUIRED | Same Atlas URI as server | [ ] |
+| `MONGO_URL` | EXTERNAL VALUE REQUIRED | Same Atlas URI as server | [ ] |
 | `ADMIN_EMAIL` | NEEDS USER ACTION | Your admin email address | [ ] |
 | `ADMIN_PASSWORD` | NEEDS USER ACTION | Strong password, min 12 chars | [ ] |
 | `ADMIN_NAME` | OPTIONAL | Display name, defaults to `Administrator` | [ ] opt |
@@ -75,7 +75,7 @@ Statuses:
 
 | Variable | App | Status | Notes |
 |----------|-----|--------|-------|
-| `MONGODB_URI` | Backend | NEEDS USER ACTION | Use `mongodb://localhost:27017/mega-portfolio` for local MongoDB |
+| `MONGO_URL` | Backend | NEEDS USER ACTION | Use `mongodb://localhost:27017/mega-portfolio` for local MongoDB |
 | `JWT_SECRET` | Backend | NEEDS USER ACTION | Any 32+ char string for local dev |
 | `JWT_REFRESH_SECRET` | Backend | NEEDS USER ACTION | Any 32+ char string for local dev |
 | `MFA_ENCRYPTION_KEY` | Backend | NEEDS USER ACTION | Any 32+ char string for local dev |
@@ -106,7 +106,7 @@ Variables that depend on other variables or must be set in a specific order:
    → independent, can generate all at once
 
 2. Create MongoDB Atlas cluster
-   → provides MONGODB_URI
+   → provides MONGO_URL
 
 3. Create Cloudflare R2 bucket + API token + CDN domain
    → provides R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL
@@ -117,7 +117,7 @@ Variables that depend on other variables or must be set in a specific order:
 5. Deploy backend to Railway (requires all backend env vars above)
    → provides Railway public URL (e.g., mega-portfolio-backend.up.railway.app)
 
-6. Run seed script (requires MONGODB_URI + ADMIN_EMAIL + ADMIN_PASSWORD)
+6. Run seed script (requires MONGO_URL + ADMIN_EMAIL + ADMIN_PASSWORD)
    → creates the first admin user
 
 7. Update apps/admin/vercel.json with Railway backend URL
@@ -141,7 +141,7 @@ Variables that depend on other variables or must be set in a specific order:
 ## Summary: Minimum Required Before First Deployment
 
 Railway must have these before the backend will start:
-1. `MONGODB_URI`
+1. `MONGO_URL`
 2. `JWT_SECRET`
 3. `MFA_ENCRYPTION_KEY`
 

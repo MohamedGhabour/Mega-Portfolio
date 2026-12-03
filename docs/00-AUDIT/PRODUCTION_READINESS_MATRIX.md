@@ -42,7 +42,7 @@
 
 | Item | Status | Notes |
 |---|---|---|
-| MongoDB connection | ✅ | mongoose.connect with MONGODB_URI |
+| MongoDB connection | ✅ | mongoose.connect with MONGO_URL |
 | Environment config validated | ✅ | config.ts validates all required vars at startup |
 | Health check endpoint | ✅ | GET /health → {status, database, uptime} |
 | Graceful shutdown | ⚠️ | No SIGTERM handler; process.exit on uncaught error |
@@ -103,7 +103,7 @@
 ## Pre-Launch Checklist
 
 - [ ] Set all environment variables on Railway (backend) and Vercel (web, admin)
-- [ ] MongoDB Atlas connection string in Railway MONGODB_URI
+- [ ] MongoDB Atlas connection string in Railway MONGO_URL
 - [ ] Cloudflare R2 bucket created; R2_* vars set
 - [ ] GOOGLE_CLIENT_ID set for OAuth
 - [ ] JWT_SECRET is a random 64-char string (not example value)

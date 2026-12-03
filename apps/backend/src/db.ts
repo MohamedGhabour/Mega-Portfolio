@@ -7,7 +7,7 @@ export async function connectDB(): Promise<void> {
   mongoose.connection.on('error', (err) => logger.error({ err }, 'MongoDB error'))
   mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'))
 
-  await mongoose.connect(config.MONGODB_URI, {
+  await mongoose.connect(config.MONGO_URL, {
     serverSelectionTimeoutMS: 5000,
     socketTimeoutMS: 45000,
   })

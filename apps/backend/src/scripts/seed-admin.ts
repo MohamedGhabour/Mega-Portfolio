@@ -2,14 +2,14 @@
  * One-time script to provision the initial super_admin account.
  *
  * Usage:
- *   MONGODB_URI=... ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_NAME=... \
+ *   MONGO_URL=... ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_NAME=... \
  *   npx tsx src/scripts/seed-admin.ts
  *
  * The script is idempotent: if an account with ADMIN_EMAIL already exists
  * it exits without modifying it. Run once per environment.
  *
  * Required env vars:
- *   MONGODB_URI       - MongoDB connection string
+ *   MONGO_URL       - MongoDB connection string
  *   ADMIN_EMAIL       - Email address for the super_admin account
  *   ADMIN_PASSWORD    - Password (min 12 chars)
  *   ADMIN_NAME        - Display name
@@ -19,7 +19,7 @@ import 'dotenv/config'
 import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 
-const MONGODB_URI = process.env['MONGODB_URI']
+const MONGO_URL = process.env['MONGO_URL']
 const ADMIN_EMAIL = process.env['ADMIN_EMAIL']
 const ADMIN_PASSWORD = process.env['ADMIN_PASSWORD']
 const ADMIN_NAME = process.env['ADMIN_NAME'] ?? 'Administrator'
@@ -29,7 +29,7 @@ function abort(msg: string): never {
   process.exit(1)
 }
 
-if (!MONGODB_URI) abort('MONGODB_URI is required')
+if (!MONGO_URL) abort('MONGO_URL is required')
 if (!ADMIN_EMAIL) abort('ADMIN_EMAIL is required')
 if (!ADMIN_PASSWORD) abort('ADMIN_PASSWORD is required')
 if (ADMIN_PASSWORD.length < 12) abort('ADMIN_PASSWORD must be at least 12 characters')
@@ -49,7 +49,7 @@ const UserModel = mongoose.model('User', userSchema)
 
 async function run(): Promise<void> {
   console.info('[seed-admin] Connecting to MongoDB…')
-  await mongoose.connect(MONGODB_URI as string)
+  await mongoose.connect(MONGO_URL as string)
 
   const existing = await UserModel.findOne({ email: (ADMIN_EMAIL as string).toLowerCase() })
   if (existing) {

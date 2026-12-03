@@ -22,7 +22,7 @@ No resources are created during this phase. This document describes exact setup 
 4. Database Access → Add New Database User:
    - **Authentication:** Password
    - **Username:** `mega-portfolio-app`
-   - **Password:** Generate secure password (save it — goes into `MONGODB_URI`)
+   - **Password:** Generate secure password (save it — goes into `MONGO_URL`)
    - **Role:** `readWrite` on database `mega-portfolio`
 
 ### Network Access
@@ -37,7 +37,7 @@ No resources are created during this phase. This document describes exact setup 
    ```
    mongodb+srv://mega-portfolio-app:<password>@mega-portfolio-cluster.xxxxx.mongodb.net/mega-portfolio?retryWrites=true&w=majority
    ```
-   This is the value for `MONGODB_URI` in Railway.
+   This is the value for `MONGO_URL` in Railway.
 
 ### Indexes
 

@@ -89,7 +89,7 @@ See [docs/03-BACKEND/ENVIRONMENT_VARIABLES.md](../03-BACKEND/ENVIRONMENT_VARIABL
 Railway provides built-in variable references. The MongoDB service injects its connection string automatically via:
 
 ```
-MONGODB_URI=${{Mongo.MONGO_URL}}
+MONGO_URL=${{Mongo.MONGO_URL}}
 ```
 
 ---
