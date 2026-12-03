@@ -66,7 +66,6 @@ const projectSchema = new Schema<IProject>(
   { timestamps: true }
 )
 
-projectSchema.index({ slug: 1 })
 projectSchema.index({ status: 1, publishedAt: -1 })
 projectSchema.index({ technologies: 1 })
 projectSchema.index({ deletedAt: 1 })

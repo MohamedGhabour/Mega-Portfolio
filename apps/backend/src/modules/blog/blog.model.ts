@@ -54,7 +54,6 @@ const blogSchema = new Schema<IBlogPost>(
   { timestamps: true }
 )
 
-blogSchema.index({ slug: 1 })
 blogSchema.index({ status: 1, publishedAt: -1 })
 blogSchema.index({ tags: 1 })
 blogSchema.index({ deletedAt: 1 })
