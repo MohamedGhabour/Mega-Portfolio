@@ -2,7 +2,7 @@
   "routes": [
     {
       "src": "/api/(.*)",
-      "dest": "https://REPLACE_WITH_RAILWAY_URL/api/$1"
+      "dest": "https://api.mohamed-ghabour.info/api/$1"
     },
     {
       "handle": "filesystem"
