@@ -45,7 +45,3 @@ function loadConfig() {
 export const config = loadConfig()
 
 export const corsOrigins = config.CORS_ORIGINS.split(',').map((o) => o.trim())
-
-
-
-
