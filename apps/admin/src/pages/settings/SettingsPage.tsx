@@ -69,7 +69,7 @@ function OtpInput({ value, onChange, onComplete }: {
 
 // ─── MFA Section ─────────────────────────────────────────────────────────────
 function MfaSection() {
-  const [step, setStep] = useState<'idle' | 'scan' | 'done'>('idle')
+  const [step, setStep] = useState<'idle' | 'scan' | 'verify' | 'done'>('idle')
   const [setup, setSetup] = useState<MfaSetupResult | null>(null)
   const [backupCodes, setBackupCodes] = useState<string[]>([])
   const [code, setCode] = useState('')
@@ -87,17 +87,49 @@ function MfaSection() {
     onError: () => { setErr('Invalid code. Try again.'); setCode('') },
   })
 
+  const reset = () => { setStep('idle'); setSetup(null); setCode(''); setErr(null) }
+
+  // ── Step indicator ──
+  const steps = ['Enable', 'Scan QR', 'Verify', 'Done']
+  const stepIdx = { idle: 0, scan: 1, verify: 2, done: 3 }[step]
+  const StepBar = () => (
+    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1.5rem', gap: '0' }}>
+      {steps.map((s, i) => (
+        <div key={s} style={{ display: 'flex', alignItems: 'center', flex: i < steps.length - 1 ? 1 : 'none' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+            <div style={{
+              width: '28px', height: '28px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '0.75rem', fontWeight: 700,
+              background: i < stepIdx ? '#22c55e' : i === stepIdx ? '#6366f1' : '#1e3a5f',
+              color: i <= stepIdx ? 'white' : '#475569',
+            }}>
+              {i < stepIdx ? '✓' : i + 1}
+            </div>
+            <span style={{ fontSize: '0.65rem', color: i === stepIdx ? '#a5b4fc' : '#475569', whiteSpace: 'nowrap' }}>{s}</span>
+          </div>
+          {i < steps.length - 1 && (
+            <div style={{ flex: 1, height: '2px', background: i < stepIdx ? '#22c55e' : '#1e3a5f', margin: '0 4px', marginBottom: '20px' }} />
+          )}
+        </div>
+      ))}
+    </div>
+  )
+
   if (step === 'done') {
     return (
       <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
+        <StepBar />
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-          <div style={{ width: '36px', height: '36px', background: 'rgba(34,197,94,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <div style={{ width: '40px', height: '40px', background: 'rgba(34,197,94,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: 0 }}>MFA Enabled</h2>
+          <div>
+            <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: 0 }}>MFA is now enabled!</h2>
+            <p style={{ color: '#64748b', fontSize: '0.8rem', margin: 0 }}>Your account is protected with 2FA.</p>
+          </div>
         </div>
         <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '1rem' }}>
-          Save these backup codes somewhere safe. Each can be used once if you lose access to your authenticator app.
+          Save these backup codes — each works once if you lose your authenticator app.
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', background: '#0f172a', borderRadius: '0.5rem', padding: '1rem' }}>
           {backupCodes.map((c, i) => (
@@ -114,53 +146,65 @@ function MfaSection() {
     )
   }
 
-  if (step === 'scan' && setup) {
+  if (step === 'verify') {
     return (
       <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
-        <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, marginBottom: '0.5rem' }}>Set Up Authenticator</h2>
-        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
-          Scan this QR code with Google Authenticator, Authy, or any TOTP app. Then enter the 6-digit code to confirm.
+        <StepBar />
+        <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, marginBottom: '0.4rem' }}>Enter the code from your app</h2>
+        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
+          Open your authenticator app and enter the 6-digit code shown for this account.
         </p>
-
-        <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <img
-            src={setup.qrCode}
-            alt="MFA QR Code"
-            style={{ width: '160px', height: '160px', borderRadius: '0.5rem', background: 'white', padding: '8px' }}
-          />
-          <div style={{ flex: 1, minWidth: '200px' }}>
-            <p style={{ color: '#64748b', fontSize: '0.75rem', marginBottom: '0.4rem' }}>Manual entry key:</p>
-            <code style={{ color: '#a5b4fc', fontSize: '0.8rem', background: '#0f172a', padding: '0.4rem 0.75rem', borderRadius: '0.375rem', display: 'block', letterSpacing: '0.15em', wordBreak: 'break-all' }}>
-              {setup.secret}
-            </code>
-          </div>
-        </div>
-
         {err && (
-          <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', padding: '0.6rem 0.875rem', borderRadius: '0.375rem', fontSize: '0.875rem', marginTop: '1rem' }}>
+          <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', padding: '0.6rem 0.875rem', borderRadius: '0.375rem', fontSize: '0.875rem', marginBottom: '0.5rem' }}>
             {err}
           </div>
         )}
-
-        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '1.25rem', marginBottom: '0' }}>Enter the code from your app:</p>
         <OtpInput
           value={code}
           onChange={setCode}
           onComplete={(c) => verifyMutation.mutate(c)}
         />
-
         <div style={{ display: 'flex', gap: '0.75rem' }}>
           <button
             onClick={() => verifyMutation.mutate(code)}
             disabled={code.length < 6 || verifyMutation.isPending}
-            style={{ background: code.length === 6 && !verifyMutation.isPending ? '#6366f1' : '#1e3a5f', color: code.length === 6 ? 'white' : '#475569', border: 'none', padding: '0.6rem 1.25rem', borderRadius: '0.5rem', cursor: code.length === 6 ? 'pointer' : 'not-allowed', fontSize: '0.875rem', fontWeight: 600 }}
+            style={{ background: code.length === 6 && !verifyMutation.isPending ? '#6366f1' : '#1e3a5f', color: code.length === 6 ? 'white' : '#475569', border: 'none', padding: '0.65rem 1.5rem', borderRadius: '0.5rem', cursor: code.length === 6 ? 'pointer' : 'not-allowed', fontSize: '0.9rem', fontWeight: 600 }}
           >
             {verifyMutation.isPending ? 'Verifying…' : 'Verify & Enable'}
           </button>
+          <button onClick={reset} style={{ background: 'transparent', border: '1px solid #334155', color: '#64748b', padding: '0.65rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (step === 'scan' && setup) {
+    return (
+      <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
+        <StepBar />
+        <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, marginBottom: '0.4rem' }}>Scan with your authenticator app</h2>
+        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+          Use Google Authenticator, Authy, or any TOTP app to scan this QR code.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
+          <img src={setup.qrCode} alt="MFA QR Code" style={{ width: '180px', height: '180px', borderRadius: '0.75rem', background: 'white', padding: '10px' }} />
+        </div>
+        <details style={{ marginBottom: '1.25rem' }}>
+          <summary style={{ color: '#64748b', fontSize: '0.8rem', cursor: 'pointer' }}>Can't scan? Enter key manually</summary>
+          <code style={{ color: '#a5b4fc', fontSize: '0.8rem', background: '#0f172a', padding: '0.5rem 0.75rem', borderRadius: '0.375rem', display: 'block', letterSpacing: '0.15em', wordBreak: 'break-all', marginTop: '0.5rem' }}>
+            {setup.secret}
+          </code>
+        </details>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
           <button
-            onClick={() => { setStep('idle'); setSetup(null); setCode(''); setErr(null) }}
-            style={{ background: 'transparent', border: '1px solid #334155', color: '#64748b', padding: '0.6rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}
+            onClick={() => setStep('verify')}
+            style={{ background: '#6366f1', color: 'white', border: 'none', padding: '0.65rem 1.5rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}
           >
+            I've scanned it →
+          </button>
+          <button onClick={reset} style={{ background: 'transparent', border: '1px solid #334155', color: '#64748b', padding: '0.65rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
             Cancel
           </button>
         </div>
@@ -187,7 +231,7 @@ function MfaSection() {
       <button
         onClick={() => enrollMutation.mutate()}
         disabled={enrollMutation.isPending}
-        style={{ marginTop: '1.25rem', background: '#6366f1', color: 'white', border: 'none', padding: '0.6rem 1.25rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
+        style={{ marginTop: '1.25rem', background: '#6366f1', color: 'white', border: 'none', padding: '0.65rem 1.5rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}
       >
         {enrollMutation.isPending ? 'Loading…' : 'Enable MFA →'}
       </button>
