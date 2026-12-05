@@ -333,13 +333,67 @@ function ThemeSection() {
 
 // ─── Hero Portrait Section ───────────────────────────────────────────────────
 
+// The hero is designed around a waist-up cut-out (demo is 1072x1336); trim transparent edges, crop, shrink, encode WebP
+const PORTRAIT_RATIO = 1336 / 1072
+const PORTRAIT_MAX_W = 1100
+
+function preparePortrait(img: HTMLImageElement, cropWaist: boolean) {
+  const src = document.createElement('canvas')
+  src.width = img.naturalWidth
+  src.height = img.naturalHeight
+  const sctx = src.getContext('2d', { willReadFrequently: true })!
+  sctx.drawImage(img, 0, 0)
+
+  const { data, width: W, height: H } = sctx.getImageData(0, 0, src.width, src.height)
+  let minX = W, minY = H, maxX = -1, maxY = -1
+  const step = 2
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      if (data[(y * W + x) * 4 + 3]! > 16) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+  if (maxX < 0) { minX = 0; minY = 0; maxX = W - 1; maxY = H - 1 }
+
+  const cw = maxX - minX + 1
+  let ch = maxY - minY + 1
+  if (cropWaist) ch = Math.min(ch, Math.round(cw * PORTRAIT_RATIO))
+
+  const scale = Math.min(1, PORTRAIT_MAX_W / cw)
+  const width = Math.round(cw * scale)
+  const height = Math.round(ch * scale)
+  const out = document.createElement('canvas')
+  out.width = width
+  out.height = height
+  const octx = out.getContext('2d')!
+  octx.imageSmoothingQuality = 'high'
+  octx.drawImage(src, minX, minY, cw, ch, 0, 0, width, height)
+
+  const blob = new Promise<Blob | null>(resolve => out.toBlob(resolve, 'image/webp', 0.85))
+  return { blob, width, height }
+}
+
 function HeroPortraitSection() {
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
-  const [file, setFile] = useState<File | null>(null)
+  const [file, setFile] = useState<Blob | null>(null)
   const [dims, setDims] = useState<{ width: number; height: number } | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [cropWaist, setCropWaist] = useState(true)
+  const [source, setSource] = useState<HTMLImageElement | null>(null)
+
+  const process = (img: HTMLImageElement, waist: boolean) => {
+    const { blob, width, height } = preparePortrait(img, waist)
+    blob.then(b => {
+      if (!b) { setErr('Could not process this image.'); return }
+      setDims({ width, height }); setFile(b); setPreview(URL.createObjectURL(b))
+    })
+  }
 
   const { data: current } = useQuery({
     queryKey: ['settings-hero'],
@@ -347,7 +401,7 @@ function HeroPortraitSection() {
   })
 
   const uploadMutation = useMutation({
-    mutationFn: () => api.put(`/settings/hero/portrait?width=${dims!.width}&height=${dims!.height}`, file, { headers: { 'Content-Type': file!.type } }),
+    mutationFn: () => api.put(`/settings/hero/portrait?width=${dims!.width}&height=${dims!.height}`, file, { headers: { 'Content-Type': 'image/webp' } }),
     onSuccess: () => { setFile(null); setPreview(null); setErr(null); qc.invalidateQueries({ queryKey: ['settings-hero'] }) },
     onError: (e: unknown) => setErr((e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Upload failed'),
   })
@@ -356,12 +410,14 @@ function HeroPortraitSection() {
     setErr(null)
     if (!f) return
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(f.type)) { setErr('Use a JPG, PNG, WebP or AVIF image.'); return }
-    if (f.size > 3 * 1024 * 1024) { setErr('Image must be under 3MB.'); return }
-    const url = URL.createObjectURL(f)
+    if (f.size > 25 * 1024 * 1024) { setErr('Image must be under 25MB.'); return }
     const img = new Image()
-    img.onload = () => { setDims({ width: img.naturalWidth, height: img.naturalHeight }); setPreview(url); setFile(f) }
-    img.src = url
+    img.onload = () => { setSource(img); process(img, cropWaist) }
+    img.onerror = () => setErr('Could not read this image.')
+    img.src = URL.createObjectURL(f)
   }
+
+  const toggleCrop = (v: boolean) => { setCropWaist(v); if (source) process(source, v) }
 
   const shown = preview ?? (current ? current.path : null)
 
@@ -380,6 +436,11 @@ function HeroPortraitSection() {
           <button onClick={() => fileRef.current?.click()} style={{ background: 'transparent', border: '1px solid #334155', color: '#cbd5e1', padding: '0.55rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
             Choose image…
           </button>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#94a3b8', fontSize: '0.8rem', cursor: 'pointer' }}>
+            <input type="checkbox" checked={cropWaist} onChange={e => toggleCrop(e.target.checked)} />
+            Crop at waist (recommended)
+          </label>
+          {file && dims && <span style={{ color: '#64748b', fontSize: '0.75rem' }}>{dims.width}×{dims.height} · {Math.round(file.size / 1024)} KB</span>}
           {file && (
             <button onClick={() => uploadMutation.mutate()} disabled={uploadMutation.isPending} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '0.55rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}>
               {uploadMutation.isPending ? 'Uploading…' : 'Save portrait'}
