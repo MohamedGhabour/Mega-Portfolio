@@ -1,8 +1,201 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { api } from '../../lib/api'
-import type { SocialLinks } from '@mega/types'
+import type { SocialLinks, MfaSetupResult, MfaEnrollResult } from '@mega/types'
 
+// ─── OTP boxes ───────────────────────────────────────────────────────────────
+function OtpInput({ value, onChange, onComplete }: {
+  value: string
+  onChange: (v: string) => void
+  onComplete: (code: string) => void
+}) {
+  const inputs = useRef<(HTMLInputElement | null)[]>([])
+  const digits = value.padEnd(6, '').split('').slice(0, 6)
+
+  const focus = (i: number) => inputs.current[Math.max(0, Math.min(5, i))]?.focus()
+
+  const handleChange = (i: number, raw: string) => {
+    const digit = raw.replace(/\D/g, '').slice(-1)
+    const next = digits.map((d, idx) => (idx === i ? digit : d)).join('').replace(/ /g, '')
+    onChange(next)
+    if (digit && i < 5) focus(i + 1)
+    if (next.replace(/ /g, '').length === 6 && !next.includes(' ')) onComplete(next)
+  }
+
+  const handleKeyDown = (i: number, e: React.KeyboardEvent) => {
+    if (e.key === 'Backspace') {
+      if (!digits[i]) focus(i - 1)
+      onChange(digits.map((d, idx) => (idx === i ? '' : d)).join(''))
+    }
+    if (e.key === 'ArrowLeft') focus(i - 1)
+    if (e.key === 'ArrowRight') focus(i + 1)
+  }
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    e.preventDefault()
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+    onChange(pasted)
+    focus(Math.min(pasted.length, 5))
+    if (pasted.length === 6) onComplete(pasted)
+  }
+
+  return (
+    <div style={{ display: 'flex', gap: '8px', margin: '1rem 0' }}>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <input
+          key={i}
+          ref={el => { inputs.current[i] = el }}
+          type="text"
+          inputMode="numeric"
+          maxLength={1}
+          value={digits[i] ?? ''}
+          onChange={e => handleChange(i, e.target.value)}
+          onKeyDown={e => handleKeyDown(i, e)}
+          onPaste={handlePaste}
+          autoFocus={i === 0}
+          style={{
+            width: '42px', height: '48px', textAlign: 'center',
+            fontSize: '1.3rem', fontWeight: '600',
+            background: '#0f172a',
+            border: `2px solid ${digits[i] ? '#6366f1' : '#334155'}`,
+            borderRadius: '0.5rem', color: '#f1f5f9',
+            outline: 'none', caretColor: 'transparent', transition: 'border-color 0.15s',
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+// ─── MFA Section ─────────────────────────────────────────────────────────────
+function MfaSection() {
+  const [step, setStep] = useState<'idle' | 'scan' | 'done'>('idle')
+  const [setup, setSetup] = useState<MfaSetupResult | null>(null)
+  const [backupCodes, setBackupCodes] = useState<string[]>([])
+  const [code, setCode] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+
+  const enrollMutation = useMutation({
+    mutationFn: () => api.post<{ data: MfaSetupResult }>('/auth/admin/mfa/enroll').then(r => r.data.data),
+    onSuccess: (data) => { setSetup(data); setStep('scan'); setErr(null) },
+    onError: () => setErr('Failed to start MFA enrollment. Try again.'),
+  })
+
+  const verifyMutation = useMutation({
+    mutationFn: (c: string) => api.post<{ data: MfaEnrollResult }>('/auth/admin/mfa/verify-enrollment', { code: c }).then(r => r.data.data),
+    onSuccess: (data) => { setBackupCodes(data.backupCodes); setStep('done'); setErr(null) },
+    onError: () => { setErr('Invalid code. Try again.'); setCode('') },
+  })
+
+  if (step === 'done') {
+    return (
+      <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+          <div style={{ width: '36px', height: '36px', background: 'rgba(34,197,94,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: 0 }}>MFA Enabled</h2>
+        </div>
+        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '1rem' }}>
+          Save these backup codes somewhere safe. Each can be used once if you lose access to your authenticator app.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', background: '#0f172a', borderRadius: '0.5rem', padding: '1rem' }}>
+          {backupCodes.map((c, i) => (
+            <code key={i} style={{ color: '#a5b4fc', fontSize: '0.85rem', fontFamily: 'monospace', letterSpacing: '0.1em' }}>{c}</code>
+          ))}
+        </div>
+        <button
+          onClick={() => navigator.clipboard.writeText(backupCodes.join('\n'))}
+          style={{ marginTop: '1rem', background: 'transparent', border: '1px solid #334155', color: '#94a3b8', padding: '0.5rem 1rem', borderRadius: '0.375rem', cursor: 'pointer', fontSize: '0.8rem' }}
+        >
+          Copy all codes
+        </button>
+      </div>
+    )
+  }
+
+  if (step === 'scan' && setup) {
+    return (
+      <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
+        <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, marginBottom: '0.5rem' }}>Set Up Authenticator</h2>
+        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+          Scan this QR code with Google Authenticator, Authy, or any TOTP app. Then enter the 6-digit code to confirm.
+        </p>
+
+        <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <img
+            src={setup.qrCode}
+            alt="MFA QR Code"
+            style={{ width: '160px', height: '160px', borderRadius: '0.5rem', background: 'white', padding: '8px' }}
+          />
+          <div style={{ flex: 1, minWidth: '200px' }}>
+            <p style={{ color: '#64748b', fontSize: '0.75rem', marginBottom: '0.4rem' }}>Manual entry key:</p>
+            <code style={{ color: '#a5b4fc', fontSize: '0.8rem', background: '#0f172a', padding: '0.4rem 0.75rem', borderRadius: '0.375rem', display: 'block', letterSpacing: '0.15em', wordBreak: 'break-all' }}>
+              {setup.secret}
+            </code>
+          </div>
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', padding: '0.6rem 0.875rem', borderRadius: '0.375rem', fontSize: '0.875rem', marginTop: '1rem' }}>
+            {err}
+          </div>
+        )}
+
+        <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '1.25rem', marginBottom: '0' }}>Enter the code from your app:</p>
+        <OtpInput
+          value={code}
+          onChange={setCode}
+          onComplete={(c) => verifyMutation.mutate(c)}
+        />
+
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button
+            onClick={() => verifyMutation.mutate(code)}
+            disabled={code.length < 6 || verifyMutation.isPending}
+            style={{ background: code.length === 6 && !verifyMutation.isPending ? '#6366f1' : '#1e3a5f', color: code.length === 6 ? 'white' : '#475569', border: 'none', padding: '0.6rem 1.25rem', borderRadius: '0.5rem', cursor: code.length === 6 ? 'pointer' : 'not-allowed', fontSize: '0.875rem', fontWeight: 600 }}
+          >
+            {verifyMutation.isPending ? 'Verifying…' : 'Verify & Enable'}
+          </button>
+          <button
+            onClick={() => { setStep('idle'); setSetup(null); setCode(''); setErr(null) }}
+            style={{ background: 'transparent', border: '1px solid #334155', color: '#64748b', padding: '0.6rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: '0 0 0.25rem' }}>Two-Factor Authentication</h2>
+          <p style={{ color: '#64748b', fontSize: '0.875rem', margin: 0 }}>Add an extra layer of security to your account.</p>
+        </div>
+        <span style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', padding: '0.25rem 0.75rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+          Not enabled
+        </span>
+      </div>
+      {err && (
+        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', padding: '0.6rem 0.875rem', borderRadius: '0.375rem', fontSize: '0.875rem', marginTop: '1rem' }}>
+          {err}
+        </div>
+      )}
+      <button
+        onClick={() => enrollMutation.mutate()}
+        disabled={enrollMutation.isPending}
+        style={{ marginTop: '1.25rem', background: '#6366f1', color: 'white', border: 'none', padding: '0.6rem 1.25rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
+      >
+        {enrollMutation.isPending ? 'Loading…' : 'Enable MFA →'}
+      </button>
+    </div>
+  )
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function SettingsPage() {
   const qc = useQueryClient()
 
@@ -49,6 +242,8 @@ export default function SettingsPage() {
           {updateMutation.isPending ? 'Saving…' : 'Save'}
         </button>
       </div>
+
+      <MfaSection />
     </div>
   )
 }
