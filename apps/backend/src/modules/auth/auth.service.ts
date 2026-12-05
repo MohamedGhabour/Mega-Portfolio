@@ -100,7 +100,7 @@ export const authService = {
       { expiresIn: '5m' } as jwt.SignOptions
     )
 
-    return { status: 'mfa_required', tempToken }
+    return { status: 'mfa_required', tempToken, mfaEnrolled: user.mfaEnrolled ?? false }
   },
 
   // ─── Admin: Step 2 (MFA verify) ──────────────────────────────────────────────

@@ -15,6 +15,7 @@ export interface TokenPair {
 export interface AdminLoginStep1Response {
   status: 'mfa_required'
   tempToken: string
+  mfaEnrolled: boolean
 }
 
 export interface AdminLoginStep2Response {

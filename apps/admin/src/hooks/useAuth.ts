@@ -26,7 +26,7 @@ export function useAuth() {
     setLoading(true)
     setError(null)
     try {
-      const res = await api.post<{ data: AdminLoginStep2Response }>('/auth/admin/mfa', { tempToken, totpCode })
+      const res = await api.post<{ data: AdminLoginStep2Response }>('/auth/admin/mfa', { tempToken, code: totpCode })
       const { accessToken, user } = res.data.data
       tokenStore.setAuth(accessToken, user)
     } catch (err: unknown) {
