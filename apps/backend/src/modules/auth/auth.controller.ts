@@ -38,7 +38,7 @@ export const authController = {
     try {
       const dto = adminLoginSchema.parse(req.body)
       const result = await authService.adminLoginStep1(dto)
-      res.json(result)
+      res.json({ data: result })
     } catch (err) { next(err) }
   },
 
