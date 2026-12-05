@@ -44,6 +44,7 @@ export const authController = {
 
   async adminMfa(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      console.log('[adminMfa] body keys:', Object.keys(req.body ?? {}), '| code length:', String(req.body?.code ?? req.body?.totpCode ?? '').length)
       const dto = adminMfaSchema.parse(req.body)
       const result = await authService.adminLoginStep2(dto)
       setRefreshCookie(res, ADMIN_REFRESH_COOKIE, result.refreshToken, '/api/v1/auth/admin')
