@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { api } from '../../lib/api'
 import type { SocialLinks, MfaSetupResult, MfaEnrollResult } from '@mega/types'
 
@@ -13,6 +13,9 @@ function OtpInput({ value, onChange, onComplete }: {
   const digits = value.padEnd(6, '').split('').slice(0, 6)
 
   const focus = (i: number) => inputs.current[Math.max(0, Math.min(5, i))]?.focus()
+
+  // Focus first box on mount
+  useEffect(() => { setTimeout(() => focus(0), 50) }, [])
 
   const handleChange = (i: number, raw: string) => {
     const digit = raw.replace(/\D/g, '').slice(-1)
@@ -52,7 +55,7 @@ function OtpInput({ value, onChange, onComplete }: {
           onChange={e => handleChange(i, e.target.value)}
           onKeyDown={e => handleKeyDown(i, e)}
           onPaste={handlePaste}
-          autoFocus={i === 0}
+          onClick={() => focus(i)}
           style={{
             width: '42px', height: '48px', textAlign: 'center',
             fontSize: '1.3rem', fontWeight: '600',
@@ -60,6 +63,7 @@ function OtpInput({ value, onChange, onComplete }: {
             border: `2px solid ${digits[i] ? '#6366f1' : '#334155'}`,
             borderRadius: '0.5rem', color: '#f1f5f9',
             outline: 'none', caretColor: 'transparent', transition: 'border-color 0.15s',
+            cursor: 'text',
           }}
         />
       ))}
