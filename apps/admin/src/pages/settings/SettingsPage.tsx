@@ -332,23 +332,32 @@ function ThemeSection() {
 }
 
 // ─── Hero Portrait Section ───────────────────────────────────────────────────
-
-// The hero is designed around a waist-up cut-out (demo is 1072x1336); trim transparent edges, crop, shrink, encode WebP
+// The hero is designed around a waist-up cut-out (demo is 1072x1336)
 const PORTRAIT_RATIO = 1336 / 1072
 const PORTRAIT_MAX_W = 1100
+const PORTRAIT_MAX_BYTES = 2.8 * 1024 * 1024
 
-function preparePortrait(img: HTMLImageElement, cropWaist: boolean) {
-  const src = document.createElement('canvas')
-  src.width = img.naturalWidth
-  src.height = img.naturalHeight
-  const sctx = src.getContext('2d', { willReadFrequently: true })!
-  sctx.drawImage(img, 0, 0)
+type Trim = { x: number; y: number; w: number; h: number }
 
-  const { data, width: W, height: H } = sctx.getImageData(0, 0, src.width, src.height)
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Could not read this image.'))
+    img.src = src
+  })
+}
+
+function findTrim(img: HTMLImageElement): Trim {
+  const c = document.createElement('canvas')
+  c.width = img.naturalWidth
+  c.height = img.naturalHeight
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(img, 0, 0)
+  const { data, width: W, height: H } = ctx.getImageData(0, 0, c.width, c.height)
   let minX = W, minY = H, maxX = -1, maxY = -1
-  const step = 2
-  for (let y = 0; y < H; y += step) {
-    for (let x = 0; x < W; x += step) {
+  for (let y = 0; y < H; y += 2) {
+    for (let x = 0; x < W; x += 2) {
       if (data[(y * W + x) * 4 + 3]! > 16) {
         if (x < minX) minX = x
         if (x > maxX) maxX = x
@@ -357,97 +366,189 @@ function preparePortrait(img: HTMLImageElement, cropWaist: boolean) {
       }
     }
   }
-  if (maxX < 0) { minX = 0; minY = 0; maxX = W - 1; maxY = H - 1 }
-
-  const cw = maxX - minX + 1
-  let ch = maxY - minY + 1
-  if (cropWaist) ch = Math.min(ch, Math.round(cw * PORTRAIT_RATIO))
-
-  const scale = Math.min(1, PORTRAIT_MAX_W / cw)
-  const width = Math.round(cw * scale)
-  const height = Math.round(ch * scale)
-  const out = document.createElement('canvas')
-  out.width = width
-  out.height = height
-  const octx = out.getContext('2d')!
-  octx.imageSmoothingQuality = 'high'
-  octx.drawImage(src, minX, minY, cw, ch, 0, 0, width, height)
-
-  const blob = new Promise<Blob | null>(resolve => out.toBlob(resolve, 'image/webp', 0.85))
-  return { blob, width, height }
+  if (maxX < 0) return { x: 0, y: 0, w: W, h: H }
+  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 }
 }
+
+// lengthPct: how much of the trimmed figure (from the top) to keep
+async function renderPortrait(img: HTMLImageElement, trim: Trim, lengthPct: number) {
+  const ch = Math.max(1, Math.round(trim.h * lengthPct / 100))
+  let maxW = PORTRAIT_MAX_W
+  let quality = 0.86
+  for (;;) {
+    const scale = Math.min(1, maxW / trim.w)
+    const width = Math.round(trim.w * scale)
+    const height = Math.round(ch * scale)
+    const out = document.createElement('canvas')
+    out.width = width
+    out.height = height
+    const ctx = out.getContext('2d')!
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, trim.x, trim.y, trim.w, ch, 0, 0, width, height)
+    const blob = await new Promise<Blob | null>(r => out.toBlob(r, 'image/webp', quality))
+    if (!blob || blob.type !== 'image/webp') throw new Error('Your browser cannot encode WebP. Try Chrome or Edge.')
+    if (blob.size <= PORTRAIT_MAX_BYTES || maxW < 400) return { blob, width, height }
+    if (quality > 0.6) quality -= 0.1
+    else maxW = Math.round(maxW * 0.8)
+  }
+}
+
+function defaultLength(trim: Trim) {
+  return Math.min(100, Math.round((trim.w * PORTRAIT_RATIO / trim.h) * 100))
+}
+
+const btn = (primary = false, danger = false): React.CSSProperties => ({
+  background: primary ? '#6366f1' : 'transparent',
+  color: primary ? 'white' : danger ? '#f87171' : '#cbd5e1',
+  border: primary ? 'none' : `1px solid ${danger ? 'rgba(248,113,113,0.4)' : '#334155'}`,
+  padding: '0.55rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.85rem', fontWeight: primary ? 600 : 500,
+})
 
 function HeroPortraitSection() {
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
-  const [preview, setPreview] = useState<string | null>(null)
-  const [file, setFile] = useState<Blob | null>(null)
-  const [dims, setDims] = useState<{ width: number; height: number } | null>(null)
+  const [editing, setEditing] = useState<{ img: HTMLImageElement; trim: Trim } | null>(null)
+  const [lengthPct, setLengthPct] = useState(100)
+  const [result, setResult] = useState<{ blob: Blob; url: string; width: number; height: number } | null>(null)
+  const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [cropWaist, setCropWaist] = useState(true)
-  const [source, setSource] = useState<HTMLImageElement | null>(null)
-
-  const process = (img: HTMLImageElement, waist: boolean) => {
-    const { blob, width, height } = preparePortrait(img, waist)
-    blob.then(b => {
-      if (!b) { setErr('Could not process this image.'); return }
-      setDims({ width, height }); setFile(b); setPreview(URL.createObjectURL(b))
-    })
-  }
+  const [msg, setMsg] = useState<string | null>(null)
 
   const { data: current } = useQuery({
     queryKey: ['settings-hero'],
     queryFn: () => api.get<{ data: { portrait: { path: string; width: number; height: number } | null } }>('/settings/hero').then(r => r.data.data.portrait),
   })
 
-  const uploadMutation = useMutation({
-    mutationFn: () => api.put(`/settings/hero/portrait?width=${dims!.width}&height=${dims!.height}`, file, { headers: { 'Content-Type': 'image/webp' } }),
-    onSuccess: () => { setFile(null); setPreview(null); setErr(null); qc.invalidateQueries({ queryKey: ['settings-hero'] }) },
-    onError: (e: unknown) => setErr((e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Upload failed'),
-  })
+  const errorText = (e: unknown) =>
+    (e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? (e as Error)?.message ?? 'Something went wrong'
 
-  const onPick = (f: File | undefined) => {
-    setErr(null)
-    if (!f) return
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(f.type)) { setErr('Use a JPG, PNG, WebP or AVIF image.'); return }
-    if (f.size > 25 * 1024 * 1024) { setErr('Image must be under 25MB.'); return }
-    const img = new Image()
-    img.onload = () => { setSource(img); process(img, cropWaist) }
-    img.onerror = () => setErr('Could not read this image.')
-    img.src = URL.createObjectURL(f)
+  // Re-render the output whenever the source or crop length changes
+  useEffect(() => {
+    if (!editing) return
+    let cancelled = false
+    setBusy(true)
+    const t = setTimeout(() => {
+      renderPortrait(editing.img, editing.trim, lengthPct)
+        .then(r => { if (!cancelled) setResult(prev => { if (prev) URL.revokeObjectURL(prev.url); return { ...r, url: URL.createObjectURL(r.blob) } }) })
+        .catch(e => { if (!cancelled) setErr(errorText(e)) })
+        .finally(() => { if (!cancelled) setBusy(false) })
+    }, 150)
+    return () => { cancelled = true; clearTimeout(t) }
+  }, [editing, lengthPct])
+
+  const startEditing = async (src: string, useDefaultLength: boolean) => {
+    setErr(null); setMsg(null); setBusy(true)
+    try {
+      const img = await loadImage(src)
+      const trim = findTrim(img)
+      setLengthPct(useDefaultLength ? defaultLength(trim) : 100)
+      setEditing({ img, trim })
+    } catch (e) {
+      setErr(errorText(e)); setBusy(false)
+    }
   }
 
-  const toggleCrop = (v: boolean) => { setCropWaist(v); if (source) process(source, v) }
+  const onPick = (f: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = ''
+    if (!f) return
+    if (!f.type.startsWith('image/')) { setErr('Please choose an image file.'); return }
+    if (f.size > 40 * 1024 * 1024) { setErr('Image is too large (max 40MB).'); return }
+    void startEditing(URL.createObjectURL(f), true)
+  }
 
-  const shown = preview ?? (current ? current.path : null)
+  const closeEditor = () => {
+    if (result) URL.revokeObjectURL(result.url)
+    setEditing(null); setResult(null); setBusy(false)
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: (r: { blob: Blob; width: number; height: number }) =>
+      api.put(`/settings/hero/portrait?width=${r.width}&height=${r.height}`, r.blob, { headers: { 'Content-Type': 'image/webp' } }),
+    onSuccess: () => { closeEditor(); setMsg('Saved — live on the site within a minute.'); qc.invalidateQueries({ queryKey: ['settings-hero'] }) },
+    onError: (e) => setErr(errorText(e)),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: () => api.delete('/settings/hero/portrait'),
+    onSuccess: () => { setMsg('Portrait removed.'); qc.invalidateQueries({ queryKey: ['settings-hero'] }) },
+    onError: (e) => setErr(errorText(e)),
+  })
+
+  const onDelete = () => {
+    if (window.confirm('Delete the homepage portrait? The hero will show without a photo.')) deleteMutation.mutate()
+  }
+
+  const shown = editing ? result?.url ?? null : current?.path ?? null
 
   return (
     <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
-      <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: '0 0 0.25rem' }}>Homepage Portrait</h2>
-      <p style={{ color: '#64748b', fontSize: '0.875rem', margin: '0 0 1rem' }}>
-        Shown in the website hero. Best: a cut-out photo with a transparent background (PNG/WebP), cropped at the waist.
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+        <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: 0 }}>Homepage Portrait</h2>
+        {editing && <span style={{ background: 'rgba(99,102,241,0.15)', color: '#a5b4fc', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 600 }}>EDITING</span>}
+      </div>
+      <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0 0 1rem' }}>
+        Any image works — it's trimmed, cropped and converted to WebP automatically. A cut-out with a transparent background looks best.
       </p>
+
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => onPick(e.target.files?.[0])} />
+
       <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-start' }}>
-        <div style={{ width: '140px', height: '175px', borderRadius: '0.5rem', background: '#0f172a', border: '1px dashed #334155', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
-          {shown ? <img src={shown} alt="Portrait preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ color: '#475569', fontSize: '0.75rem' }}>No image</span>}
+        <div style={{
+          width: '160px', height: '200px', borderRadius: '0.5rem', flexShrink: 0, overflow: 'hidden',
+          display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+          border: '1px dashed #334155',
+          backgroundColor: '#f6f4f0',
+          backgroundImage: 'linear-gradient(45deg,#e7e3dc 25%,transparent 25%),linear-gradient(-45deg,#e7e3dc 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e7e3dc 75%),linear-gradient(-45deg,transparent 75%,#e7e3dc 75%)',
+          backgroundSize: '16px 16px', backgroundPosition: '0 0,0 8px,8px -8px,-8px 0',
+          opacity: busy ? 0.6 : 1, transition: 'opacity 0.15s',
+        }}>
+          {shown
+            ? <img src={shown} alt="Portrait preview" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            : <span style={{ color: '#94a3b8', fontSize: '0.75rem', alignSelf: 'center' }}>{busy ? 'Processing…' : 'No portrait'}</span>}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" style={{ display: 'none' }} onChange={e => onPick(e.target.files?.[0])} />
-          <button onClick={() => fileRef.current?.click()} style={{ background: 'transparent', border: '1px solid #334155', color: '#cbd5e1', padding: '0.55rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
-            Choose image…
-          </button>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#94a3b8', fontSize: '0.8rem', cursor: 'pointer' }}>
-            <input type="checkbox" checked={cropWaist} onChange={e => toggleCrop(e.target.checked)} />
-            Crop at waist (recommended)
-          </label>
-          {file && dims && <span style={{ color: '#64748b', fontSize: '0.75rem' }}>{dims.width}×{dims.height} · {Math.round(file.size / 1024)} KB</span>}
-          {file && (
-            <button onClick={() => uploadMutation.mutate()} disabled={uploadMutation.isPending} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '0.55rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}>
-              {uploadMutation.isPending ? 'Uploading…' : 'Save portrait'}
-            </button>
+
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {editing ? (
+            <>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#cbd5e1', fontSize: '0.8rem', marginBottom: '0.35rem' }}>
+                  <span>Crop length</span><span style={{ color: '#64748b' }}>{lengthPct}%</span>
+                </div>
+                <input type="range" min={30} max={100} value={lengthPct} onChange={e => setLengthPct(Number(e.target.value))} style={{ width: '100%' }} />
+                <button onClick={() => setLengthPct(defaultLength(editing.trim))} style={{ background: 'none', border: 'none', color: '#818cf8', fontSize: '0.75rem', padding: 0, cursor: 'pointer' }}>
+                  Reset to waist-up
+                </button>
+              </div>
+              {result && (
+                <span style={{ color: '#64748b', fontSize: '0.75rem' }}>
+                  WebP · {result.width}×{result.height} · {(result.blob.size / 1024).toFixed(0)} KB
+                </span>
+              )}
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button onClick={() => result && saveMutation.mutate(result)} disabled={!result || busy || saveMutation.isPending} style={{ ...btn(true), opacity: !result || busy ? 0.6 : 1 }}>
+                  {saveMutation.isPending ? 'Saving…' : 'Save portrait'}
+                </button>
+                <button onClick={closeEditor} style={btn()}>Cancel</button>
+              </div>
+            </>
+          ) : (
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button onClick={() => fileRef.current?.click()} disabled={busy} style={btn(!current)}>
+                {current ? 'Replace' : 'Upload image'}
+              </button>
+              {current && (
+                <>
+                  <button onClick={() => void startEditing(current.path, false)} disabled={busy} style={btn()}>Edit</button>
+                  <button onClick={onDelete} disabled={deleteMutation.isPending} style={btn(false, true)}>
+                    {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+                  </button>
+                </>
+              )}
+            </div>
           )}
-          {uploadMutation.isSuccess && !file && <span style={{ color: '#4ade80', fontSize: '0.8rem' }}>Saved — live on the site within a minute.</span>}
+          {current && !editing && <span style={{ color: '#64748b', fontSize: '0.75rem' }}>Current: {current.width}×{current.height}</span>}
           {err && <span style={{ color: '#f87171', fontSize: '0.8rem' }}>{err}</span>}
+          {msg && !err && <span style={{ color: '#4ade80', fontSize: '0.8rem' }}>{msg}</span>}
         </div>
       </div>
     </div>

@@ -132,6 +132,13 @@ settingsRouter.put(
   }
 )
 
+settingsRouter.delete('/hero/portrait', requireAuth, requireRole(['super_admin']), async (_req, res, next) => {
+  try {
+    await SettingModel.deleteOne({ key: 'heroPortrait' })
+    res.status(204).end()
+  } catch (err) { next(err) }
+})
+
 // ─── Working Hours ────────────────────────────────────────────────────────────
 
 settingsRouter.get('/working-hours', requireAuth, requireRole(['super_admin', 'editor']), async (_req, res, next) => {
