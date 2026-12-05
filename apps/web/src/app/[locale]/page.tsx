@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { getFeaturedProjects } from '@/lib/api/projects'
 import { getFeaturedPosts } from '@/lib/api/blog'
 import { getAllServices } from '@/lib/api/services'
+import { getHeroPortrait } from '@/lib/api/settings'
+import { HomeHero } from '@/components/home/home-hero'
 
 export async function generateMetadata({
   params,
@@ -20,48 +22,16 @@ export async function generateMetadata({
 
 export default async function HomePage() {
   const t = await getTranslations('Home')
-  const [featuredProjects, latestPosts, services] = await Promise.all([
+  const [featuredProjects, latestPosts, services, heroPortrait] = await Promise.all([
     getFeaturedProjects(),
     getFeaturedPosts(),
     getAllServices(),
+    getHeroPortrait(),
   ])
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative flex min-h-[90vh] flex-col items-center justify-center px-4 text-center">
-        <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-          <div className="absolute left-1/2 top-1/3 size-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-primary)]/5 blur-3xl" />
-        </div>
-
-        <p className="mb-4 text-sm font-medium tracking-widest text-[var(--color-muted-foreground)] uppercase">
-          {t('hero.greeting')}
-        </p>
-        <h1 className="mb-4 text-5xl font-bold tracking-tight text-[var(--color-foreground)] sm:text-6xl lg:text-7xl">
-          {t('hero.name')}
-        </h1>
-        <p className="mb-6 text-xl font-medium text-[var(--color-primary)] sm:text-2xl">
-          {t('hero.role')}
-        </p>
-        <p className="mb-10 max-w-xl text-base text-[var(--color-muted-foreground)] sm:text-lg">
-          {t('hero.tagline')}
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button size="lg" asChild>
-            <Link href="/projects">{t('hero.cta')}</Link>
-          </Button>
-          <Button variant="outline" size="lg" asChild>
-            <Link href="/contact">{t('hero.ctaSecondary')}</Link>
-          </Button>
-        </div>
-
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 inset-x-0 flex justify-center" aria-hidden="true">
-          <div className="flex h-10 w-6 items-start justify-center rounded-full border-2 border-[var(--color-border)] p-1">
-            <div className="h-2 w-1 animate-bounce rounded-full bg-[var(--color-muted-foreground)]" />
-          </div>
-        </div>
-      </section>
+      <HomeHero portrait={heroPortrait} projects={featuredProjects} />
 
       {/* Featured Projects */}
       <section className="py-20 px-4">

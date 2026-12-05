@@ -1,8 +1,20 @@
-import { Router } from 'express'
+import express, { Router } from 'express'
 import { z } from 'zod'
 import { v4 as uuidv4 } from 'uuid'
 import { SettingModel } from './settings.model'
 import { requireAuth, requireRole } from '../../shared/middleware/require-auth'
+import { detectMimeType } from '../../shared/utils/magic-bytes'
+import { ValidationError, NotFoundError } from '../../shared/errors/app-error'
+
+const HERO_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+
+interface HeroPortrait {
+  data: string
+  mimeType: string
+  width: number
+  height: number
+  version: number
+}
 
 async function getSetting<T>(key: string, defaultValue: T): Promise<T> {
   const doc = await SettingModel.findOne({ key }).lean()
@@ -38,6 +50,54 @@ settingsRouter.put('/social', requireAuth, requireRole(['super_admin']), async (
     res.json({ data: links })
   } catch (err) { next(err) }
 })
+
+// ─── Hero Portrait ────────────────────────────────────────────────────────────
+
+settingsRouter.get('/hero', async (_req, res, next) => {
+  try {
+    const portrait = await getSetting<HeroPortrait | null>('heroPortrait', null)
+    res.json({
+      data: {
+        portrait: portrait
+          ? { path: `/api/v1/settings/hero/portrait?v=${portrait.version}`, width: portrait.width, height: portrait.height }
+          : null,
+      },
+    })
+  } catch (err) { next(err) }
+})
+
+settingsRouter.get('/hero/portrait', async (_req, res, next) => {
+  try {
+    const portrait = await getSetting<HeroPortrait | null>('heroPortrait', null)
+    if (!portrait) throw new NotFoundError('Hero portrait')
+    res.setHeader('Content-Type', portrait.mimeType)
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+    res.send(Buffer.from(portrait.data, 'base64'))
+  } catch (err) { next(err) }
+})
+
+settingsRouter.put(
+  '/hero/portrait',
+  requireAuth,
+  requireRole(['super_admin']),
+  express.raw({ type: HERO_IMAGE_TYPES, limit: '3mb' }),
+  async (req, res, next) => {
+    try {
+      const body = req.body as unknown
+      if (!Buffer.isBuffer(body) || body.length === 0) throw new ValidationError('Image body required (jpeg, png, webp or avif, max 3MB)')
+      const detected = detectMimeType(body.subarray(0, 32))
+      if (!detected || !HERO_IMAGE_TYPES.includes(detected)) throw new ValidationError('File is not a supported image')
+      const { width, height } = z.object({
+        width: z.coerce.number().int().positive().max(10000),
+        height: z.coerce.number().int().positive().max(10000),
+      }).parse(req.query)
+      const portrait: HeroPortrait = { data: body.toString('base64'), mimeType: detected, width, height, version: Date.now() }
+      await setSetting('heroPortrait', portrait)
+      res.json({ data: { path: `/api/v1/settings/hero/portrait?v=${portrait.version}`, width, height } })
+    } catch (err) { next(err) }
+  }
+)
 
 // ─── Working Hours ────────────────────────────────────────────────────────────
 

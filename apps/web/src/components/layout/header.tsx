@@ -23,6 +23,8 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  if (pathname === '/') return null
+
   const navItems: NavItem[] = [
     { href: '/about', label: t('about') },
     { href: '/projects', label: t('projects') },

@@ -243,6 +243,68 @@ function MfaSection() {
   )
 }
 
+// ─── Hero Portrait Section ───────────────────────────────────────────────────
+
+function HeroPortraitSection() {
+  const qc = useQueryClient()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [dims, setDims] = useState<{ width: number; height: number } | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+
+  const { data: current } = useQuery({
+    queryKey: ['settings-hero'],
+    queryFn: () => api.get<{ data: { portrait: { path: string; width: number; height: number } | null } }>('/settings/hero').then(r => r.data.data.portrait),
+  })
+
+  const uploadMutation = useMutation({
+    mutationFn: () => api.put(`/settings/hero/portrait?width=${dims!.width}&height=${dims!.height}`, file, { headers: { 'Content-Type': file!.type } }),
+    onSuccess: () => { setFile(null); setPreview(null); setErr(null); qc.invalidateQueries({ queryKey: ['settings-hero'] }) },
+    onError: (e: unknown) => setErr((e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Upload failed'),
+  })
+
+  const onPick = (f: File | undefined) => {
+    setErr(null)
+    if (!f) return
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(f.type)) { setErr('Use a JPG, PNG, WebP or AVIF image.'); return }
+    if (f.size > 3 * 1024 * 1024) { setErr('Image must be under 3MB.'); return }
+    const url = URL.createObjectURL(f)
+    const img = new Image()
+    img.onload = () => { setDims({ width: img.naturalWidth, height: img.naturalHeight }); setPreview(url); setFile(f) }
+    img.src = url
+  }
+
+  const shown = preview ?? (current ? current.path : null)
+
+  return (
+    <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
+      <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: '0 0 0.25rem' }}>Homepage Portrait</h2>
+      <p style={{ color: '#64748b', fontSize: '0.875rem', margin: '0 0 1rem' }}>
+        Shown in the website hero. Best: a cut-out photo with a transparent background (PNG/WebP), cropped at the waist.
+      </p>
+      <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-start' }}>
+        <div style={{ width: '140px', height: '175px', borderRadius: '0.5rem', background: '#0f172a', border: '1px dashed #334155', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+          {shown ? <img src={shown} alt="Portrait preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ color: '#475569', fontSize: '0.75rem' }}>No image</span>}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" style={{ display: 'none' }} onChange={e => onPick(e.target.files?.[0])} />
+          <button onClick={() => fileRef.current?.click()} style={{ background: 'transparent', border: '1px solid #334155', color: '#cbd5e1', padding: '0.55rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
+            Choose image…
+          </button>
+          {file && (
+            <button onClick={() => uploadMutation.mutate()} disabled={uploadMutation.isPending} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '0.55rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}>
+              {uploadMutation.isPending ? 'Uploading…' : 'Save portrait'}
+            </button>
+          )}
+          {uploadMutation.isSuccess && !file && <span style={{ color: '#4ade80', fontSize: '0.8rem' }}>Saved — live on the site within a minute.</span>}
+          {err && <span style={{ color: '#f87171', fontSize: '0.8rem' }}>{err}</span>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function SettingsPage() {
   const qc = useQueryClient()
@@ -291,6 +353,7 @@ export default function SettingsPage() {
         </button>
       </div>
 
+      <HeroPortraitSection />
       <MfaSection />
     </div>
   )
