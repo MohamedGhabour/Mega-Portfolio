@@ -243,6 +243,94 @@ function MfaSection() {
   )
 }
 
+// ─── Theme Colors Section ────────────────────────────────────────────────────
+type Theme = { accent: string; text: string; background: string; muted: string; surface: string }
+
+const DEFAULT_THEME: Theme = { accent: '#ff4829', text: '#171412', background: '#f6f4f0', muted: '#77716e', surface: '#efe9df' }
+
+const THEME_FIELDS: { key: keyof Theme; label: string; hint: string }[] = [
+  { key: 'accent', label: 'Accent', hint: 'Buttons, links, first name' },
+  { key: 'text', label: 'Text', hint: 'Headings and body text' },
+  { key: 'background', label: 'Background', hint: 'Page background' },
+  { key: 'muted', label: 'Muted text', hint: 'Secondary text' },
+  { key: 'surface', label: 'Surface', hint: 'Cards and panels' },
+]
+
+function ThemeSection() {
+  const qc = useQueryClient()
+  const { data: saved } = useQuery({
+    queryKey: ['settings-theme'],
+    queryFn: () => api.get<{ data: Theme }>('/settings/theme').then(r => r.data.data),
+  })
+  const [draft, setDraft] = useState<Theme | null>(null)
+  const theme = draft ?? saved ?? DEFAULT_THEME
+
+  const saveMutation = useMutation({
+    mutationFn: (t: Theme) => api.put('/settings/theme', t),
+    onSuccess: () => { setDraft(null); qc.invalidateQueries({ queryKey: ['settings-theme'] }) },
+  })
+
+  const set = (key: keyof Theme, value: string) => setDraft({ ...theme, [key]: value })
+  const valid = Object.values(theme).every(v => /^#[0-9a-fA-F]{6}$/.test(v))
+
+  return (
+    <div style={{ background: '#1e293b', borderRadius: '0.75rem', padding: '1.5rem', maxWidth: '600px', marginTop: '1.5rem' }}>
+      <h2 style={{ color: '#f1f5f9', fontSize: '1rem', fontWeight: 700, margin: '0 0 0.25rem' }}>Website Colors</h2>
+      <p style={{ color: '#64748b', fontSize: '0.875rem', margin: '0 0 1.25rem' }}>Applies to the whole website.</p>
+
+      {/* Live preview */}
+      <div style={{ background: theme.background, borderRadius: '0.5rem', padding: '1rem 1.25rem', marginBottom: '1.25rem', border: '1px solid #334155' }}>
+        <div style={{ fontWeight: 900, fontSize: '1.6rem', lineHeight: 1, color: theme.accent, letterSpacing: '-0.02em' }}>MOHAMED</div>
+        <div style={{ fontWeight: 900, fontSize: '1.6rem', lineHeight: 1, color: theme.text, letterSpacing: '-0.02em' }}>GHABOUR</div>
+        <p style={{ color: theme.muted, fontSize: '0.8rem', margin: '0.6rem 0' }}>I design and build fast, secure web products.</p>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <span style={{ background: theme.accent, color: '#fff', padding: '0.3rem 0.8rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600 }}>Contact</span>
+          <span style={{ background: theme.surface, color: theme.text, padding: '0.3rem 0.8rem', borderRadius: '0.375rem', fontSize: '0.75rem' }}>Card</span>
+        </div>
+      </div>
+
+      {THEME_FIELDS.map(f => (
+        <div key={f.key} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
+          <input
+            type="color"
+            value={/^#[0-9a-fA-F]{6}$/.test(theme[f.key]) ? theme[f.key] : '#000000'}
+            onChange={e => set(f.key, e.target.value)}
+            style={{ width: '40px', height: '40px', border: 'none', borderRadius: '0.375rem', background: 'transparent', cursor: 'pointer', padding: 0 }}
+          />
+          <div style={{ flex: 1 }}>
+            <div style={{ color: '#e2e8f0', fontSize: '0.875rem', fontWeight: 600 }}>{f.label}</div>
+            <div style={{ color: '#64748b', fontSize: '0.75rem' }}>{f.hint}</div>
+          </div>
+          <input
+            value={theme[f.key]}
+            onChange={e => set(f.key, e.target.value.trim())}
+            maxLength={7}
+            style={{ width: '90px', padding: '0.45rem 0.6rem', background: '#0f172a', border: '1px solid #334155', borderRadius: '0.375rem', color: '#f1f5f9', fontFamily: 'monospace', fontSize: '0.85rem' }}
+          />
+        </div>
+      ))}
+
+      <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', alignItems: 'center' }}>
+        <button
+          onClick={() => saveMutation.mutate(theme)}
+          disabled={!draft || !valid || saveMutation.isPending}
+          style={{ background: draft && valid ? '#6366f1' : '#1e3a5f', color: draft && valid ? 'white' : '#475569', border: 'none', padding: '0.6rem 1.25rem', borderRadius: '0.5rem', cursor: draft && valid ? 'pointer' : 'not-allowed', fontSize: '0.875rem', fontWeight: 600 }}
+        >
+          {saveMutation.isPending ? 'Saving…' : 'Save colors'}
+        </button>
+        <button
+          onClick={() => setDraft(DEFAULT_THEME)}
+          style={{ background: 'transparent', border: '1px solid #334155', color: '#94a3b8', padding: '0.6rem 1rem', borderRadius: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}
+        >
+          Reset to default
+        </button>
+        {!valid && <span style={{ color: '#f87171', fontSize: '0.8rem' }}>Use hex like #ff4829</span>}
+        {saveMutation.isSuccess && !draft && <span style={{ color: '#4ade80', fontSize: '0.8rem' }}>Saved — live within a minute.</span>}
+      </div>
+    </div>
+  )
+}
+
 // ─── Hero Portrait Section ───────────────────────────────────────────────────
 
 function HeroPortraitSection() {
@@ -353,6 +441,7 @@ export default function SettingsPage() {
         </button>
       </div>
 
+      <ThemeSection />
       <HeroPortraitSection />
       <MfaSection />
     </div>

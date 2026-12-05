@@ -51,6 +51,39 @@ settingsRouter.put('/social', requireAuth, requireRole(['super_admin']), async (
   } catch (err) { next(err) }
 })
 
+// ─── Theme Colors ─────────────────────────────────────────────────────────────
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex color like #ff4829')
+const themeSchema = z.object({
+  accent: hex,
+  text: hex,
+  background: hex,
+  muted: hex,
+  surface: hex,
+})
+const DEFAULT_THEME: z.infer<typeof themeSchema> = {
+  accent: '#ff4829',
+  text: '#171412',
+  background: '#f6f4f0',
+  muted: '#77716e',
+  surface: '#efe9df',
+}
+
+settingsRouter.get('/theme', async (_req, res, next) => {
+  try {
+    const theme = await getSetting('theme', DEFAULT_THEME)
+    res.json({ data: { ...DEFAULT_THEME, ...theme } })
+  } catch (err) { next(err) }
+})
+
+settingsRouter.put('/theme', requireAuth, requireRole(['super_admin']), async (req, res, next) => {
+  try {
+    const theme = themeSchema.parse(req.body)
+    await setSetting('theme', theme)
+    res.json({ data: theme })
+  } catch (err) { next(err) }
+})
+
 // ─── Hero Portrait ────────────────────────────────────────────────────────────
 
 settingsRouter.get('/hero', async (_req, res, next) => {

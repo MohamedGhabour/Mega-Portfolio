@@ -24,6 +24,15 @@ import { ArrowRightIcon, ArrowUpRightIcon } from 'lucide-react'
 // Joins the truthy class names; the block's classes are passed through untouched
 const cn = (...classes: Array< string | false | null | undefined >) => classes.filter(Boolean).join(' ')
 
+
+// The layout is tuned for ELIAS / MONROE; shrink wider names by their approximate Inter Black width so they fit
+const capWidth = (word: string) =>
+  [...word.toUpperCase()].reduce((w, c) => w + (/[MW]/.test(c) ? 0.93 : c === 'I' ? 0.3 : /[EFLJ]/.test(c) ? 0.6 : 0.78), 0)
+const nameScale = (name: { first: string; last: string }) => ({
+  '--ea-k1': Math.min(1, 3.06 / Math.max(0.01, capWidth(name.first))),
+  '--ea-k2': Math.min(1, 4.65 / Math.max(0.01, capWidth(name.last))),
+})
+
 /* ------------------------------ Props ------------------------------ */
 
 export interface EliasNavItem {
@@ -785,19 +794,19 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
 
           {/* Outlines come from the letters' silhouettes, so overlapping shapes inside a letter never show */}
           <g clipPath={`url(#${wipeId})`} filter='url(#ea-ink-outline)' textAnchor='middle'>
-            <text x={500} y={255} fontSize={300} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
+            <text x={500} y={255} fontSize={300 * nameScale(NAME)['--ea-k1']} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
-            <text x={500} y={424} fontSize={196} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={500} y={424} fontSize={196 * nameScale(NAME)['--ea-k2']} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
 
           <g clipPath={`url(#${clipId})`} textAnchor='middle'>
-            <text x={500} y={255} fontSize={300} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
+            <text x={500} y={255} fontSize={300 * nameScale(NAME)['--ea-k1']} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
-            <text x={500} y={424} fontSize={196} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={500} y={424} fontSize={196 * nameScale(NAME)['--ea-k2']} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
@@ -872,7 +881,7 @@ const HeroNavbar = () => {
           </m.span>
         </a>
 
-        <m.p
+        {NAV_STATUS.label && <m.p
           className='ea-nav-status'
           initial={{ opacity: 0 }}
           animate={started ? { opacity: 1 } : undefined}
@@ -884,7 +893,7 @@ const HeroNavbar = () => {
             ·
           </span>
           <span className='text-ea-ink'>{NAV_STATUS.detail}</span>
-        </m.p>
+        </m.p>}
 
         <ul className='ea-nav-left'>
           {left.map((link, index) => (
@@ -1740,7 +1749,7 @@ const HeroSection = () => {
           <m.div ref={canvasRef} className='ea-canvas' style={spotStyle}>
             <div className='ea-figure'>
               <div className='ea-layer ea-layer-name ea-layer-base'>
-                <h1 className='ea-name font-ea-display font-black uppercase'>
+                <h1 className='ea-name font-ea-display font-black uppercase' style={nameScale(NAME)}>
                   <span className='sr-only'>{`${NAME.first} ${NAME.last}`}</span>
 
                   {/* ELIAS is set letter by letter from below; MONROE drops in from above, right to left */}
@@ -1755,7 +1764,7 @@ const HeroSection = () => {
 
               {spotActive && (
                 <div aria-hidden className='ea-layer ea-layer-name ea-layer-ink'>
-                  <div className='ea-name font-ea-display font-black uppercase'>
+                  <div className='ea-name font-ea-display font-black uppercase' style={nameScale(NAME)}>
                     <m.span className='ea-name-first ea-ink-first' style={{ x: firstX, y: firstY }}>
                       {NAME.first}
                     </m.span>
@@ -1825,11 +1834,11 @@ const FILL = { width: '100%' } as const
 const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the component */
 [data-slot='elias'],
 .ea-hero {
-  --color-ea-page: #f6f4f0;
-  --color-ea-accent: #ff4829;
-  --color-ea-ink: #171412;
-  --color-ea-muted: #77716e;
-  --color-ea-paper: #efe9df;
+  --color-ea-page: var(--site-background, #f6f4f0);
+  --color-ea-accent: var(--site-accent, #ff4829);
+  --color-ea-ink: var(--site-text, #171412);
+  --color-ea-muted: var(--site-muted, #77716e);
+  --color-ea-paper: var(--site-surface, #efe9df);
 
   --font-ea-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-ea-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
@@ -2306,13 +2315,13 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
  */
 
 .ea-name-first {
-  font-size: 27.4cqw;
+  font-size: calc(27.4cqw * var(--ea-k1, 1));
   margin-left: -0.039em;
 }
 
 .ea-name-last {
   align-self: flex-end;
-  font-size: 22.3cqw;
+  font-size: calc(22.3cqw * var(--ea-k2, 1));
   margin-right: -0.05em;
 }
 
@@ -2820,14 +2829,14 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     top: calc(var(--ea-top) - 0.136em);
     left: -0.039em;
     margin: 0;
-    font-size: calc(302 * var(--ea-u));
+    font-size: calc(302 * var(--ea-u) * var(--ea-k1, 1));
   }
 
   .ea-name-last {
     top: calc(var(--ea-last-top) - 0.136em);
     right: -0.05em;
     margin: 0;
-    font-size: calc(225 * var(--ea-u));
+    font-size: calc(225 * var(--ea-u) * var(--ea-k2, 1));
   }
 
   .ea-figure::after {

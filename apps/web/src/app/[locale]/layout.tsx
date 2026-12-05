@@ -8,6 +8,7 @@ import { ThemeProvider } from '@/components/providers/theme-provider'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
 import { SkipLink } from '@/components/layout/skip-link'
+import { getSiteTheme, themeToCss } from '@/lib/api/settings'
 import '@/styles/globals.css'
 
 const geistSans = Geist({
@@ -55,7 +56,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     notFound()
   }
 
-  const messages = await getMessages()
+  const [messages, theme] = await Promise.all([getMessages(), getSiteTheme()])
 
   return (
     <html
@@ -64,6 +65,9 @@ export default async function LocaleLayout({ children, params }: Props) {
       className={`${geistSans.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <style id="site-theme" dangerouslySetInnerHTML={{ __html: themeToCss(theme) }} />
+      </head>
       <body>
         <ThemeProvider>
           <NextIntlClientProvider messages={messages}>

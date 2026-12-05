@@ -19,11 +19,17 @@ const COLORS: EliasBook['colors'][] = [
 ]
 
 function toCoverLines(title: string): string[] {
-  const words = title.split(/\s+/).filter(Boolean)
+  const MAX = 7
+  const words = title.split(/[\s-]+/).filter(Boolean).flatMap((w) => {
+    if (w.length <= MAX) return [w]
+    const parts: string[] = []
+    for (let i = 0; i < w.length; i += MAX - 1) parts.push(w.slice(i, i + MAX - 1))
+    return parts.map((p, i) => (i < parts.length - 1 ? p + '-' : p))
+  })
   const lines: string[] = []
   for (const w of words) {
     const last = lines[lines.length - 1]
-    if (last && (last + ' ' + w).length <= 9) lines[lines.length - 1] = last + ' ' + w
+    if (last && !last.endsWith('-') && (last + ' ' + w).length <= MAX) lines[lines.length - 1] = last + ' ' + w
     else lines.push(w)
   }
   return lines.slice(0, 4)
@@ -58,7 +64,6 @@ export function HomeHero({ portrait, projects }: { portrait: HeroPortrait | null
           ],
         }}
         navCta={{ label: 'Contact', href: '/contact' }}
-        navStatus={{ label: 'Available', detail: 'For new projects' }}
         name={{ first: 'Mohamed', last: 'Ghabour' }}
         intro={{
           roles: ['Developer', 'Builder', 'Problem solver'],
