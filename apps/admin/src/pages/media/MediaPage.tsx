@@ -1,6 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import type { IMediaAsset, PaginatedResponse } from '@mega/types'
+import { SiteImageCard, type SiteImageMeta, type SiteImageSlot } from '../../components/ui/SiteImageCard'
+
+const SLOTS: SiteImageSlot[] = ['logo', 'share', 'portrait']
+
+const sectionTitle = { color: '#94a3b8', fontSize: '0.8rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 0.75rem' } as const
 
 export default function MediaPage() {
   const qc = useQueryClient()
@@ -8,6 +13,11 @@ export default function MediaPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['media'],
     queryFn: () => api.get<PaginatedResponse<IMediaAsset>>('/media?limit=50').then((r) => r.data),
+  })
+
+  const { data: siteImages } = useQuery({
+    queryKey: ['site-images'],
+    queryFn: () => api.get<{ data: Record<string, SiteImageMeta | null> }>('/site-images').then((r) => r.data.data),
   })
 
   const deleteMutation = useMutation({
@@ -25,7 +35,24 @@ export default function MediaPage() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.5rem', marginBottom: '1.5rem' }}>Media Library</h1>
+      <h1 style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>Media</h1>
+      <p style={{ color: '#64748b', fontSize: '0.875rem', margin: '0 0 1.5rem' }}>
+        Upload any image — it is trimmed, cropped and converted to the right size and format automatically.
+      </p>
+
+      <h2 style={sectionTitle}>Site images</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '1rem', marginBottom: '2.5rem' }}>
+        {SLOTS.map((slot) => (
+          <SiteImageCard
+            key={slot}
+            slot={slot}
+            current={siteImages?.[slot] ?? null}
+            onChanged={() => qc.invalidateQueries({ queryKey: ['site-images'] })}
+          />
+        ))}
+      </div>
+
+      <h2 style={sectionTitle}>Uploaded files</h2>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
         {data?.data.map((asset) => (

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { getFeaturedProjects } from '@/lib/api/projects'
 import { getFeaturedPosts } from '@/lib/api/blog'
 import { getAllServices } from '@/lib/api/services'
-import { getHeroPortrait } from '@/lib/api/settings'
+import { getSiteImages } from '@/lib/api/settings'
 import { HomeHero } from '@/components/home/home-hero'
 
 export async function generateMetadata({
@@ -22,16 +22,16 @@ export async function generateMetadata({
 
 export default async function HomePage() {
   const t = await getTranslations('Home')
-  const [featuredProjects, latestPosts, services, heroPortrait] = await Promise.all([
+  const [featuredProjects, latestPosts, services, images] = await Promise.all([
     getFeaturedProjects(),
     getFeaturedPosts(),
     getAllServices(),
-    getHeroPortrait(),
+    getSiteImages(),
   ])
 
   return (
     <>
-      <HomeHero portrait={heroPortrait} projects={featuredProjects} />
+      <HomeHero portrait={images.portrait} logo={images.logo} projects={featuredProjects} />
 
       {/* Featured Projects */}
       <section className="py-20 px-4">

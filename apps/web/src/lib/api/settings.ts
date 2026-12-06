@@ -1,12 +1,7 @@
+import { cache } from 'react'
 import { apiClient } from './client'
 
 const API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:4000'
-
-export interface HeroPortrait {
-  src: string
-  width: number
-  height: number
-}
 
 export interface SiteTheme {
   accent: string
@@ -68,15 +63,30 @@ export function themeToCss(t: SiteTheme): string {
 }`
 }
 
-export async function getHeroPortrait(): Promise<HeroPortrait | null> {
+export interface SiteImage {
+  src: string
+  width: number
+  height: number
+}
+
+export type SiteImages = Record<'logo' | 'icon' | 'share' | 'portrait', SiteImage | null>
+
+const NO_IMAGES: SiteImages = { logo: null, icon: null, share: null, portrait: null }
+
+// Cached per request so the layout, metadata and page share one fetch
+export const getSiteImages = cache(async (): Promise<SiteImages> => {
   try {
-    const res = await apiClient.get<{ data: { portrait: { path: string; width: number; height: number } | null } }>(
-      '/api/v1/settings/hero',
+    const res = await apiClient.get<{ data: Record<string, { path: string; width: number; height: number } | null> }>(
+      '/api/v1/site-images',
       { next: { revalidate: 60 } }
     )
-    const p = res.data.portrait
-    return p ? { src: `${API_URL}${p.path}`, width: p.width, height: p.height } : null
+    const out: SiteImages = { ...NO_IMAGES }
+    for (const k of Object.keys(out) as (keyof SiteImages)[]) {
+      const v = res.data[k]
+      out[k] = v ? { src: `${API_URL}${v.path}`, width: v.width, height: v.height } : null
+    }
+    return out
   } catch {
-    return null
+    return NO_IMAGES
   }
-}
+})

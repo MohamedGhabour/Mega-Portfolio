@@ -8,7 +8,7 @@ import { ThemeProvider } from '@/components/providers/theme-provider'
 import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
 import { SkipLink } from '@/components/layout/skip-link'
-import { getSiteTheme, themeToCss } from '@/lib/api/settings'
+import { getSiteTheme, getSiteImages, themeToCss } from '@/lib/api/settings'
 import '@/styles/globals.css'
 
 const geistSans = Geist({
@@ -28,7 +28,8 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
-  const t = await getTranslations({ locale, namespace: 'Metadata' })
+  const [t, images] = await Promise.all([getTranslations({ locale, namespace: 'Metadata' }), getSiteImages()])
+  const share = images.share ? [{ url: images.share.src, width: images.share.width, height: images.share.height }] : undefined
 
   return {
     title: {
@@ -41,7 +42,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: 'website',
       locale: locale === 'ar' ? 'ar_EG' : 'en_US',
       siteName: t('siteName'),
+      ...(share ? { images: share } : {}),
     },
+    twitter: {
+      card: share ? 'summary_large_image' : 'summary',
+      ...(share ? { images: share.map((i) => i.url) } : {}),
+    },
+    ...(images.icon ? { icons: { icon: [{ url: images.icon.src, type: 'image/webp', sizes: '512x512' }], apple: images.icon.src } } : {}),
   }
 }
 
@@ -56,7 +63,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     notFound()
   }
 
-  const [messages, theme] = await Promise.all([getMessages(), getSiteTheme()])
+  const [messages, theme, images] = await Promise.all([getMessages(), getSiteTheme(), getSiteImages()])
 
   return (
     <html
@@ -72,7 +79,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <ThemeProvider>
           <NextIntlClientProvider messages={messages}>
             <SkipLink label={locale === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Skip to main content'} />
-            <Header />
+            <Header logo={images.logo} />
             <main id="main-content" className="pt-16">
               {children}
             </main>

@@ -4,13 +4,14 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Link, usePathname } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
+import type { SiteImage } from '@/lib/api/settings'
 
 interface NavItem {
   href: string
   label: string
 }
 
-export function Header() {
+export function Header({ logo }: { logo: SiteImage | null }) {
   const t = useTranslations('Navigation')
   const pathname = usePathname()
   const [scrolled, setScrolled] = React.useState(false)
@@ -49,8 +50,15 @@ export function Header() {
           className="font-semibold text-lg text-[var(--color-foreground)] hover:text-[var(--color-primary)] transition-colors"
           aria-label="Mohamed Ghabour — Home"
         >
-          <span className="text-[var(--color-primary)]">MG</span>
-          <span className="hidden sm:inline text-[var(--color-muted-foreground)]">.</span>
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- served pre-sized WebP from the API
+            <img src={logo.src} width={logo.width} height={logo.height} alt="Mohamed Ghabour" className="h-8 w-auto" />
+          ) : (
+            <>
+              <span className="text-[var(--color-primary)]">MG</span>
+              <span className="hidden sm:inline text-[var(--color-muted-foreground)]">.</span>
+            </>
+          )}
         </Link>
 
         {/* Desktop nav */}

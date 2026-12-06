@@ -19,6 +19,7 @@ import { contactRouter } from './modules/contact/contact.router'
 import { mediaRouter } from './modules/media/media.router'
 import { bookingsRouter } from './modules/bookings/bookings.router'
 import { settingsRouter } from './modules/settings/settings.router'
+import { siteImagesRouter } from './modules/site-images/site-images.router'
 import { adminUsersRouter } from './modules/admin-users/admin-users.router'
 import { auditRouter } from './modules/audit/audit.router'
 import { requireAuth, requireRole } from './shared/middleware/require-auth'
@@ -72,6 +73,7 @@ export function createApp(): express.Application {
   app.use('/api/v1/media', mediaRouter)
   app.use('/api/v1/bookings', bookingsRouter)
   app.use('/api/v1/settings', settingsRouter)
+  app.use('/api/v1/site-images', siteImagesRouter)
 
   // API v1 — admin
   app.use('/api/v1/admin/users', requireAuth, requireRole(['super_admin']), adminUsersRouter)

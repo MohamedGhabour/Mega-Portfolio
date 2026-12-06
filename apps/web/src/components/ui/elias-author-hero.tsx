@@ -133,7 +133,7 @@ type Overrides< T > = { [K in keyof T]?: T[K] extends object ? Partial< T[K] > :
 
 export interface EliasProps {
   /** Wordmark in the navbar and where it links. Default: empty */
-  brand?: { name: string; href: string }
+  brand?: { name: string; href: string; logo?: { src: string; width: number; height: number } }
   /** Navbar links: the first group sits left of the wordmark, the second to its right. Default: none */
   navLinks?: { left: EliasNavItem[]; right: EliasNavItem[] }
   /** The navbar's call-to-action button. Default: not shown */
@@ -199,7 +199,7 @@ const MEDIA = {
 }
 
 interface EliasContextValue {
-  BRAND: { name: string; href: string }
+  BRAND: { name: string; href: string; logo?: { src: string; width: number; height: number } }
   NAV_LINKS: { left: EliasNavItem[]; right: EliasNavItem[] }
   NAV_CTA: { label: string; href: string } | undefined
   NAV_STATUS: { label: string; detail: string }
@@ -877,7 +877,11 @@ const HeroNavbar = () => {
             animate={started ? { transform: 'translateY(0%)' } : undefined}
             transition={reveal(reduceMotion, MOTION.delays.nav, 0.9)}
           >
-            {BRAND.name}
+            {BRAND.logo ? (
+              <img src={BRAND.logo.src} width={BRAND.logo.width} height={BRAND.logo.height} alt={BRAND.name} style={{ height: '1em', width: 'auto', display: 'block' }} />
+            ) : (
+              BRAND.name
+            )}
           </m.span>
         </a>
 

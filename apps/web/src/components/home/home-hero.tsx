@@ -1,6 +1,6 @@
 import Elias from '@/components/ui/elias-author-hero'
 import type { EliasBook } from '@/components/ui/elias-author-hero'
-import type { HeroPortrait } from '@/lib/api/settings'
+import type { SiteImage } from '@/lib/api/settings'
 import './hero-fonts.css'
 
 interface HeroProject {
@@ -35,7 +35,7 @@ function toCoverLines(title: string): string[] {
   return lines.slice(0, 4)
 }
 
-export function HomeHero({ portrait, projects }: { portrait: HeroPortrait | null; projects: HeroProject[] }) {
+export function HomeHero({ portrait, logo, projects }: { portrait: SiteImage | null; logo: SiteImage | null; projects: HeroProject[] }) {
   const books: EliasBook[] = projects.slice(0, 4).map((p, i) => ({
     label: i === 0 ? 'Latest Project' : 'Also built',
     title: p.title.en,
@@ -51,7 +51,7 @@ export function HomeHero({ portrait, projects }: { portrait: HeroPortrait | null
   return (
     <div className="-mt-16">
       <Elias
-        brand={{ name: 'Ghabour', href: '/' }}
+        brand={{ name: 'Ghabour', href: '/', ...(logo ? { logo } : {}) }}
         navLinks={{
           left: [
             { label: 'Home', href: '/', active: true },
