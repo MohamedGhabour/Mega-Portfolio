@@ -1,0 +1,270 @@
+- generic [active] [ref=e1]:
+  - link "Skip to main content" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - main [ref=e3]:
+    - main [ref=e38]:
+      - region "Mohamed Ghabour" [ref=e39]:
+        - navigation "Main" [ref=e41]:
+          - link "Ghabour" [ref=e42]:
+            - /url: /
+          - list [ref=e44]:
+            - listitem [ref=e45]:
+              - link "Home" [ref=e46]:
+                - /url: /
+                - generic [ref=e47]:
+                  - generic [ref=e48]: Home
+                  - generic [aria-hidden] [ref=e49]: Home
+            - listitem [ref=e50]:
+              - link "About" [ref=e51]:
+                - /url: /about
+                - generic [ref=e52]:
+                  - generic [ref=e53]: About
+                  - generic [aria-hidden] [ref=e54]: About
+            - listitem [ref=e55]:
+              - link "Projects" [ref=e56]:
+                - /url: /projects
+                - generic [ref=e57]:
+                  - generic [ref=e58]: Projects
+                  - generic [aria-hidden] [ref=e59]: Projects
+          - list [ref=e60]:
+            - listitem [ref=e61]:
+              - link "Blog" [ref=e62]:
+                - /url: /blog
+                - generic [ref=e63]:
+                  - generic [ref=e64]: Blog
+                  - generic [aria-hidden] [ref=e65]: Blog
+            - listitem [ref=e66]:
+              - link "Services" [ref=e67]:
+                - /url: /services
+                - generic [ref=e68]:
+                  - generic [ref=e69]: Services
+                  - generic [aria-hidden] [ref=e70]: Services
+          - link "Contact" [ref=e72]:
+            - /url: /contact
+        - generic [ref=e82]:
+          - generic [ref=e83]:
+            - generic:
+              - heading "Mohamed Ghabour" [level=1]:
+                - generic:
+                  - generic [aria-hidden]:
+                    - generic: M
+                    - generic: o
+                    - generic: h
+                    - generic: a
+                    - generic: m
+                    - generic: e
+                    - generic: d
+                - generic:
+                  - generic [aria-hidden]:
+                    - generic: G
+                    - generic: h
+                    - generic: a
+                    - generic: b
+                    - generic: o
+                    - generic: u
+                    - generic: r
+            - generic [aria-hidden]:
+              - generic: Mohamed
+              - generic: Ghabour
+          - generic [ref=e84]:
+            - paragraph [ref=e85]:
+              - generic [ref=e86]: Developer
+              - generic [aria-hidden] [ref=e87]: /
+              - generic [ref=e88]: Builder
+              - generic [aria-hidden] [ref=e89]: /
+              - generic [ref=e90]: Problem solver
+            - paragraph [ref=e91]:
+              - generic [ref=e92]: Products and ideas
+              - generic [ref=e93]: built for a better
+              - generic [ref=e94]: web.
+            - separator [ref=e95]
+            - paragraph [ref=e96]: I design and build fast, secure, and thoughtful web products — from idea to production.
+          - region "A letter to tomorrow" [ref=e97]:
+            - paragraph [ref=e98]: Dear tomorrow, I will ship one thing today that makes someone’s work easier.
+            - generic [ref=e100]:
+              - paragraph [ref=e101]: A letter to tomorrow
+              - generic [ref=e102]: Seal & send
+              - paragraph [ref=e103]: Dear tomorrow,
+              - paragraph [ref=e104]: I will ship one thing today that makes someone’s work e
+              - paragraph [ref=e106]: Letter 01 / 04
+          - figure "Also built ReactNode.jsPostgreSQL Read about E-Commerce Platform" [ref=e107]:
+            - button "Open E-Commerce Platform" [ref=e108]:
+              - generic [ref=e112]:
+                - generic [ref=e115]: E-Commerce Platform
+                - generic [ref=e117]:
+                  - generic [ref=e118]: A scalable e-commerce platform with real-time inventory, Stripe payments, and a multi-vendor marketplace.
+                  - generic [ref=e119]: "1"
+                - generic [ref=e121]:
+                  - generic [ref=e122]:
+                    - generic [ref=e131]:
+                      - generic [ref=e132]: E-Commerce
+                      - generic [ref=e133]: Platform
+                    - generic [ref=e134]: Mohamed Ghabour
+                  - generic [ref=e136]:
+                    - generic [ref=e137]: Case study
+                    - generic [ref=e138]: E-Commerce Platform
+            - paragraph [ref=e139]
+            - generic [ref=e140]:
+              - generic [ref=e141]: Also built
+              - generic [ref=e143]: React / Node.js / PostgreSQL
+              - link "Read about E-Commerce Platform" [ref=e145]:
+                - /url: /projects
+          - list "Social links" [ref=e153]:
+            - listitem [ref=e154]:
+              - link "LinkedIn" [ref=e155]:
+                - /url: https://www.linkedin.com
+            - listitem [aria-hidden] [ref=e156]: /
+            - listitem [ref=e157]:
+              - link "GitHub" [ref=e158]:
+                - /url: https://github.com/mohamedghabour6-cyber
+    - generic [ref=e160]:
+      - generic [ref=e161]:
+        - generic [ref=e162]:
+          - paragraph [ref=e163]: Featured Projects
+          - heading "Featured Projects" [level=2] [ref=e164]
+        - link "View all →" [ref=e165] [cursor=pointer]:
+          - /url: /en/projects
+      - generic [ref=e166]:
+        - generic [ref=e167]:
+          - generic [ref=e168]: M
+          - generic [ref=e171]:
+            - generic [ref=e172]:
+              - generic [ref=e173]: Next.js
+              - generic [ref=e174]: TypeScript
+              - generic [ref=e175]: Tailwind CSS
+            - heading "Mega Portfolio" [level=3] [ref=e176]
+            - paragraph [ref=e177]: A premium multilingual personal portfolio built with Next.js 15, featuring dark mode, RTL Arabic support, and a full CMS.
+          - link "View project →" [ref=e179] [cursor=pointer]:
+            - /url: /en/projects/mega-portfolio
+        - generic [ref=e180]:
+          - generic [ref=e181]: E
+          - generic [ref=e184]:
+            - generic [ref=e185]:
+              - generic [ref=e186]: React
+              - generic [ref=e187]: Node.js
+              - generic [ref=e188]: PostgreSQL
+            - heading "E-Commerce Platform" [level=3] [ref=e189]
+            - paragraph [ref=e190]: A scalable e-commerce platform with real-time inventory, Stripe payments, and a multi-vendor marketplace.
+          - link "View project →" [ref=e192] [cursor=pointer]:
+            - /url: /en/projects/ecommerce-platform
+        - generic [ref=e193]:
+          - generic [ref=e194]: T
+          - generic [ref=e197]:
+            - generic [ref=e198]:
+              - generic [ref=e199]: Express
+              - generic [ref=e200]: TypeScript
+              - generic [ref=e201]: MongoDB
+            - heading "Task Management API" [level=3] [ref=e202]
+            - paragraph [ref=e203]: A RESTful API for project and task management with real-time collaboration via WebSockets.
+          - link "View project →" [ref=e205] [cursor=pointer]:
+            - /url: /en/projects/task-management-api
+    - generic [ref=e207]:
+      - generic [ref=e208]:
+        - paragraph [ref=e209]: What I do
+        - heading "What I do" [level=2] [ref=e210]
+        - paragraph [ref=e211]: End-to-end development from design to deployment
+      - generic [ref=e212]:
+        - generic [ref=e213]:
+          - generic [ref=e214]: Popular
+          - heading "Web Application" [level=3] [ref=e215]
+          - paragraph [ref=e216]: Full-stack web applications built with modern technologies. From MVP to production-grade systems.
+          - paragraph [ref=e217]: From $1,500
+        - generic [ref=e218]:
+          - heading "API & Backend" [level=3] [ref=e219]
+          - paragraph [ref=e220]: Scalable REST or GraphQL APIs with authentication, caching, and comprehensive documentation.
+          - paragraph [ref=e221]: From $800
+        - generic [ref=e222]:
+          - heading "Landing Page" [level=3] [ref=e223]
+          - paragraph [ref=e224]: High-converting landing pages optimized for performance, SEO, and mobile users.
+          - paragraph [ref=e225]: From $400
+        - generic [ref=e226]:
+          - heading "Technical Consultation" [level=3] [ref=e227]
+          - paragraph [ref=e228]: Architecture review, code audit, tech stack selection, or roadmap planning for your project.
+          - paragraph [ref=e229]: From $150
+      - button [ref=e231]:
+        - link "View all services" [ref=e232] [cursor=pointer]:
+          - /url: /en/services
+    - generic [ref=e234]:
+      - generic [ref=e235]:
+        - generic [ref=e236]:
+          - paragraph [ref=e237]: Latest Posts
+          - heading "Latest Posts" [level=2] [ref=e238]
+        - link "View all →" [ref=e239] [cursor=pointer]:
+          - /url: /en/blog
+      - generic [ref=e240]:
+        - generic [ref=e241]:
+          - generic [ref=e242]:
+            - generic [ref=e243]:
+              - generic [ref=e244]: Next.js
+              - generic [ref=e245]: React
+            - 'heading "Next.js 15 App Router: A Deep Dive" [level=3] [ref=e246]'
+            - paragraph [ref=e247]: Exploring Server Components, partial prerendering, and the new cache semantics introduced in Next.js 15.
+          - generic [ref=e249]:
+            - time [ref=e250]: Nov 15, 2026
+            - generic [ref=e251]: 8 min read
+        - generic [ref=e252]:
+          - generic [ref=e253]:
+            - generic [ref=e254]:
+              - generic [ref=e255]: Tailwind CSS
+              - generic [ref=e256]: CSS
+            - 'heading "Tailwind CSS v4: The CSS-First Era" [level=3] [ref=e257]'
+            - paragraph [ref=e258]: How Tailwind CSS v4 rewrites the config story with native CSS custom properties and the new @theme block.
+          - generic [ref=e260]:
+            - time [ref=e261]: Oct 20, 2026
+            - generic [ref=e262]: 6 min read
+    - generic [ref=e264]:
+      - heading "Let's build something together" [level=2] [ref=e265]
+      - paragraph [ref=e266]: Have a project in mind? I'd love to hear about it and explore how we can work together.
+      - button [ref=e267]:
+        - link "Get in touch" [ref=e268] [cursor=pointer]:
+          - /url: /en/contact
+  - contentinfo [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - generic [ref=e7]:
+          - link "Mohamed Ghabour" [ref=e8] [cursor=pointer]:
+            - /url: /en
+          - paragraph [ref=e9]: Building premium web experiences with modern technologies. Available for freelance projects.
+          - generic [ref=e10]:
+            - link "GitHub" [ref=e11] [cursor=pointer]:
+              - /url: https://github.com/MohamedGhabour
+            - link "LinkedIn" [ref=e14] [cursor=pointer]:
+              - /url: https://linkedin.com/in/MohamedGhabour
+        - generic [ref=e17]:
+          - paragraph [ref=e18]: Pages
+          - list [ref=e19]:
+            - listitem [ref=e20]:
+              - link "About" [ref=e21] [cursor=pointer]:
+                - /url: /en/about
+            - listitem [ref=e22]:
+              - link "Projects" [ref=e23] [cursor=pointer]:
+                - /url: /en/projects
+            - listitem [ref=e24]:
+              - link "Blog" [ref=e25] [cursor=pointer]:
+                - /url: /en/blog
+            - listitem [ref=e26]:
+              - link "Services" [ref=e27] [cursor=pointer]:
+                - /url: /en/services
+        - generic [ref=e28]:
+          - paragraph [ref=e29]: Get in touch
+          - list [ref=e30]:
+            - listitem [ref=e31]:
+              - link "Send a message" [ref=e32] [cursor=pointer]:
+                - /url: /en/contact
+            - listitem [ref=e33]:
+              - link "Book a call" [ref=e34] [cursor=pointer]:
+                - /url: /en/booking
+      - separator [ref=e35]
+      - paragraph [ref=e36]: © 2026 Mohamed Ghabour. All rights reserved.
+  - generic [ref=e273] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e274]
+    - generic [ref=e278]:
+      - button "Open issues overlay" [ref=e279]:
+        - generic [ref=e280]:
+          - generic [aria-hidden] [ref=e281]: "1"
+          - generic [ref=e282]: "2"
+        - generic [ref=e283]:
+          - text: Issue
+          - generic [aria-hidden] [ref=e284]: s
+      - button "Collapse issues badge" [ref=e285]
+  - alert [ref=e288]

@@ -1,0 +1,25 @@
+[    4280ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_react-dom_b16e8b8f._.js:14538
+[    4348ms] [ERROR] %c%s%c background: #e6e6e6;background: light-dark(rgba(0,0,0,0.1), rgba(255,255,255,0.25));color: #000000;color: light-dark(#000000, #ffffff);border-radius: 2px  Server   Error: MISSING_MESSAGE: Could not resolve `NotFound.backHome` in messages for locale `en`.
+    at NotFound (about://React/Server/M:%5CProjects%5CMega-Portfolio%5Capps%5Cweb%5C.next%5Cserver%5Cchunks%5Cssr%5Capps_web_src_app_%5Blocale%5D_not-found_tsx_9a2d60c2._.js?59:35:27)
+    at resolveErrorDev (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4322:48)
+    at getOutlinedModel (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:3930:28)
+    at parseModelString (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4049:50)
+    at Object.<anonymous> (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4655:55)
+    at JSON.parse (<anonymous>)
+    at initializeModelChunk (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:3604:30)
+    at getOutlinedModel (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:3882:17)
+    at parseModelString (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4103:50)
+    at Array.<anonymous> (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4655:55)
+    at JSON.parse (<anonymous>)
+    at initializeModelChunk (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:3604:30)
+    at resolveConsoleEntry (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4439:96)
+    at processFullStringRow (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4589:17)
+    at processFullBinaryRow (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4529:9)
+    at processBinaryChunk (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4638:98)
+    at progress (http://localhost:3001/_next/static/chunks/89678_next_dist_compiled_ee3c4ec3._.js:4806:25) @ http://localhost:3001/_next/static/chunks/89678_next_dist_261fc127._.js:2434
+[    4510ms] [ERROR] React does not recognize the `%s` prop on a DOM element. If you intentionally want it to appear in the DOM as a custom attribute, spell it as lowercase `%s` instead. If you accidentally passed it from a parent component, remove it from the DOM element. asChild aschild @ http://localhost:3001/_next/static/chunks/89678_next_dist_261fc127._.js:2434
+[    4579ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3001/favicon.ico:1
+[    4711ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3001/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5957
+[    4730ms] [LOG] [Fast Refresh] done in 121ms @ http://localhost:3001/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5817
+[   40034ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3001/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5957
+[   40154ms] [LOG] [Fast Refresh] done in 147ms @ http://localhost:3001/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5817

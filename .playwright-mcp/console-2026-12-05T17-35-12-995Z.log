@@ -1,0 +1,64 @@
+[     188ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5957
+[     938ms] [LOG] [Fast Refresh] done in 860ms @ http://localhost:3000/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5817
+[    1098ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5957
+[    1360ms] [LOG] [Fast Refresh] done in 373ms @ http://localhost:3000/_next/static/chunks/89678_next_dist_client_8667ea8e._.js:5817
+[    1384ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/en:1
+[    1474ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/3e2ff_react-dom_cjs_react-dom-client_development_fe39d981.js:16703
+[    1532ms] Error: Cannot find module '../chunks/ssr/[turbopack]_runtime.js'
+Require stack:
+- M:\Projects\Mega-Portfolio\apps\web\.next\server\pages\_document.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\require.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\load-components.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\build\utils.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\build\swc\options.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\build\swc\index.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\build\next-config-ts\transpile-config.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\config.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\next.js
+- M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\start-server.js
+    at Function.<anonymous> (node:internal/modules/cjs/loader:1430:15)
+    at <unknown> (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\require-hook.js:57:36)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    at Function._load (node:internal/modules/cjs/loader:1216:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.<anonymous> (node:internal/modules/cjs/loader:1527:12)
+    at mod.require (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\require-hook.js:68:28)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (file://M:\Projects\Mega-Portfolio\apps\web\.next\server\pages\_document.js:1:7)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.<anonymous> (node:internal/modules/cjs/loader:1527:12)
+    at mod.require (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\require-hook.js:68:28)
+    at require (node:internal/modules/helpers:147:16)
+    at requirePage (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\require.js:99:80)
+    at loadComponentsImpl (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\load-components.js:86:38)
+    at DevServer.findPageComponentsImpl (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\next-server.js:905:77)
+    at <unknown> (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\next-server.js:883:21)
+    at <unknown> (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\trace\tracer.js:184:36)
+    at NoopContextManager.with (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:7062)
+    at ContextAPI.with (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:518)
+    at NoopTracer.startActiveSpan (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:18093)
+    at ProxyTracer.startActiveSpan (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:18854)
+    at <unknown> (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\trace\tracer.js:153:103)
+    at NoopContextManager.with (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:7062)
+    at ContextAPI.with (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\compiled\@opentelemetry\api\index.js:1:518)
+    at NextTracerImpl.trace (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\trace\tracer.js:153:28)
+    at DevServer.findPageComponents (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\next-server.js:878:41)
+    at DevServer.findPageComponents (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\dev\next-dev-server.js:706:28)
+    at async DevServer.renderErrorToResponseImpl (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\base-server.js:1692:26)
+    at async pipe.req.req (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\base-server.js:1615:30)
+    at async DevServer.pipeImpl (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\base-server.js:1023:25)
+    at async NextNodeServer.handleCatchallRenderRequest (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\next-server.js:409:21)
+    at async DevServer.handleRequestImpl (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\base-server.js:914:17)
+    at async (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\dev\next-dev-server.js:400:20)
+    at async Span.traceAsyncFn (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\trace\trace.js:157:20)
+    at async DevServer.handleRequest (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\dev\next-dev-server.js:396:24)
+    at async invokeRender (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\router-server.js:240:21)
+    at async handleRequest (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\router-server.js:437:24)
+    at async requestHandlerImpl (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\router-server.js:485:13)
+    at async Server.requestListener (file://M:\Projects\Mega-Portfolio\node_modules\.pnpm\next@15.5.29_@babel+core@7._aeaddc70744074bdb5f2ca5e46f54ba4\node_modules\next\dist\server\lib\start-server.js:226:13)
+[    1530ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/89678_next_dist_client_6fe3c6b6._.js:2209

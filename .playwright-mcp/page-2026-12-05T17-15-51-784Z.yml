@@ -1,0 +1,43 @@
+- generic [active] [ref=e1]:
+  - link "Skip to main content" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - main [ref=e3]:
+    - generic "Loading…"
+  - contentinfo [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - generic [ref=e7]:
+          - link "Mohamed Ghabour" [ref=e8] [cursor=pointer]:
+            - /url: /en
+          - paragraph [ref=e9]: Building premium web experiences with modern technologies. Available for freelance projects.
+          - generic [ref=e10]:
+            - link "GitHub" [ref=e11] [cursor=pointer]:
+              - /url: https://github.com/MohamedGhabour
+            - link "LinkedIn" [ref=e14] [cursor=pointer]:
+              - /url: https://linkedin.com/in/MohamedGhabour
+        - generic [ref=e17]:
+          - paragraph [ref=e18]: Pages
+          - list [ref=e19]:
+            - listitem [ref=e20]:
+              - link "About" [ref=e21] [cursor=pointer]:
+                - /url: /en/about
+            - listitem [ref=e22]:
+              - link "Projects" [ref=e23] [cursor=pointer]:
+                - /url: /en/projects
+            - listitem [ref=e24]:
+              - link "Blog" [ref=e25] [cursor=pointer]:
+                - /url: /en/blog
+            - listitem [ref=e26]:
+              - link "Services" [ref=e27] [cursor=pointer]:
+                - /url: /en/services
+        - generic [ref=e28]:
+          - paragraph [ref=e29]: Get in touch
+          - list [ref=e30]:
+            - listitem [ref=e31]:
+              - link "Send a message" [ref=e32] [cursor=pointer]:
+                - /url: /en/contact
+            - listitem [ref=e33]:
+              - link "Book a call" [ref=e34] [cursor=pointer]:
+                - /url: /en/booking
+      - separator [ref=e35]
+      - paragraph [ref=e36]: © 2026 Mohamed Ghabour. All rights reserved.

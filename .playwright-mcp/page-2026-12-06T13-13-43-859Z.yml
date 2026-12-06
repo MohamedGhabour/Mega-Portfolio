@@ -1,0 +1,12 @@
+- generic [ref=e4]:
+  - generic [ref=e5]:
+    - heading "Admin Panel" [level=1] [ref=e10]
+    - paragraph [ref=e11]: Sign in to your account
+  - generic [ref=e12]:
+    - generic [ref=e13]:
+      - generic [ref=e14]: Email
+      - textbox "you@example.com" [ref=e15]
+    - generic [ref=e16]:
+      - generic [ref=e17]: Password
+      - textbox "••••••••" [ref=e18]
+    - button "Continue →" [ref=e19] [cursor=pointer]
